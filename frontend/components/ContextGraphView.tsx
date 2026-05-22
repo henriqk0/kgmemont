@@ -19,8 +19,8 @@ import {
   NODE_SIZES,
   SCHEMA_NODE_SIZE,
   SCHEMA_REL_COLOR,
-  API_BASE,
 } from "@/lib/config";
+import { apiGet, apiPost } from "@/lib/api";
 import type { GraphData } from "@/lib/config";
 
 // ---------------------------------------------------------------------------
@@ -199,7 +199,7 @@ export function ContextGraphView({ externalGraphData, onAskAbout }: ContextGraph
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/schema/visualization`, { signal: AbortSignal.timeout(10000) });
+      const res = await apiGet("/schema/visualization", AbortSignal.timeout(10000));
       const data = await res.json();
       if (data.nodes && data.relationships) {
         // db.schema.visualization() returns serialized Node/Relationship objects
@@ -235,14 +235,9 @@ export function ContextGraphView({ externalGraphData, onAskAbout }: ContextGraph
         if (!label) return;
         setLoading(true);
         try {
-          const res = await fetch(`${API_BASE}/cypher`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              query: `MATCH (n:\`${label}\`)-[r]-(m) RETURN n, r, m LIMIT 50`,
-            }),
-            signal: AbortSignal.timeout(10000),
-          });
+          const res = await apiPost("/cypher", {
+            query: `MATCH (n:\`${label}\`)-[r]-(m) RETURN n, r, m LIMIT 50`,
+          }, AbortSignal.timeout(10000));
           const data = await res.json();
           const parsed = extractNodesAndRels(data.results || []);
           if (parsed.nodes.length > 0) {
@@ -263,12 +258,7 @@ export function ContextGraphView({ externalGraphData, onAskAbout }: ContextGraph
       setIsExpanding(true);
 
       try {
-        const res = await fetch(`${API_BASE}/expand`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ element_id: node.id }),
-          signal: AbortSignal.timeout(10000),
-        });
+        const res = await apiPost("/expand", { element_id: node.id }, AbortSignal.timeout(10000));
         const data = await res.json();
         const expanded = extractNodesAndRels([data]);
 

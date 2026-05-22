@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Box, Heading, Text, VStack, HStack, Badge, Flex } from "@chakra-ui/react";
 import { GitBranch, Brain, Wrench, Eye } from "lucide-react";
-import { API_BASE } from "@/lib/config";
+import { apiGet } from "@/lib/api";
 
 interface TraceStep {
   step_number: number;
@@ -29,7 +29,7 @@ export function DecisionTracePanel() {
 
   async function loadTraces() {
     try {
-      const res = await fetch(`${API_BASE}/traces`, { signal: AbortSignal.timeout(10000) });
+      const res = await apiGet("/traces", AbortSignal.timeout(10000));
       const data = await res.json();
       if (data.traces) {
         setTraces(

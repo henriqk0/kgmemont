@@ -6,7 +6,8 @@ import asyncio
 import json
 import uuid as _uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from starlette.responses import StreamingResponse
 
@@ -24,7 +25,19 @@ try:
 except ImportError:
     handle_message_stream = None
 
-router = APIRouter()
+_api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def _require_api_key(api_key: str | None = Depends(_api_key_header)) -> None:
+    """Raise 401 if API_KEY is configured and request does not provide it."""
+    if settings.api_key and api_key != settings.api_key:
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid API key. Provide it via the X-API-Key header.",
+        )
+
+
+router = APIRouter(dependencies=[Depends(_require_api_key)])
 
 
 def _require_neo4j():

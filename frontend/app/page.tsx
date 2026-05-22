@@ -19,7 +19,8 @@ const ContextGraphView = dynamic(
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DecisionTracePanel } from "@/components/DecisionTracePanel";
 import { DocumentBrowser } from "@/components/DocumentBrowser";
-import { DOMAIN, API_BASE } from "@/lib/config";
+import { DOMAIN } from "@/lib/config";
+import { apiHealth } from "@/lib/api";
 import type { GraphData } from "@/lib/config";
 
 type PanelId = "chat" | "graph" | "details";
@@ -85,9 +86,7 @@ export default function Home() {
     async function checkHealth(retries = 3, delay = 1000) {
       for (let attempt = 0; attempt < retries; attempt++) {
         try {
-          const res = await fetch(`${API_BASE.replace("/api", "")}/health`, {
-            signal: AbortSignal.timeout(5000),
-          });
+          const res = await apiHealth(AbortSignal.timeout(5000));
           const data = await res.json();
           setBackendStatus(data.status === "ok" ? "ok" : "degraded");
           return;
