@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import json
+import logging
 
-from langchain_anthropic import ChatAnthropic
 from langchain_core.tools import tool
 from langgraph.prebuilt import create_react_agent
 
 from app.config import settings
 from app.context_graph_client import execute_cypher, get_schema
 from app.memory import store_message, get_context, resolve_session_id
+
+logger = logging.getLogger(__name__)
 
 
 SYSTEM_PROMPT = """You are an AI assistant for agent memory and conversation intelligence. You have
@@ -184,11 +186,58 @@ TOOLS = [
 ]
 
 
-model = ChatAnthropic(
-    model="claude-sonnet-4-20250514",
-    api_key=settings.anthropic_api_key,
-)
+# ---------------------------------------------------------------------------
+# Model selection
+# ---------------------------------------------------------------------------
 
+
+def _create_model():
+    provider = settings.llm_provider
+
+    if provider == "anthropic":
+        from langchain_anthropic import ChatAnthropic
+        if not settings.anthropic_api_key:
+            raise ValueError(
+                "LLM_PROVIDER=anthropic but ANTHROPIC_API_KEY is not set. "
+                "Either set the key or change LLM_PROVIDER to 'ollama'."
+            )
+        logger.info("Using Anthropic model: %s", settings.llm_model)
+        return ChatAnthropic(
+            model=settings.llm_model or "claude-sonnet-4-20250514",
+            api_key=settings.anthropic_api_key,
+        )
+
+    if provider == "ollama":
+        from langchain_ollama import ChatOllama
+        logger.info("Using Ollama model: %s at %s", settings.llm_model, settings.llm_api_base)
+        return ChatOllama(
+            model=settings.llm_model,
+            base_url=settings.llm_api_base,
+        )
+
+    if provider == "openai":
+        from langchain_openai import ChatOpenAI
+        if not settings.openai_api_key:
+            raise ValueError(
+                "LLM_PROVIDER=openai but OPENAI_API_KEY is not set."
+            )
+        logger.info(
+            "Using OpenAI-compatible model: %s at %s",
+            settings.llm_model, settings.llm_api_base,
+        )
+        return ChatOpenAI(
+            model=settings.llm_model,
+            api_key=settings.openai_api_key,
+            base_url=settings.llm_api_base,
+        )
+
+    raise ValueError(
+        f"Unsupported LLM_PROVIDER={provider}. "
+        f"Supported values: 'anthropic', 'openai' (OpenRouter/OpenAI), 'ollama' (local)."
+    )
+
+
+model = _create_model()
 graph = create_react_agent(model, TOOLS, prompt=SYSTEM_PROMPT)
 
 

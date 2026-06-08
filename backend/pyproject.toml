@@ -13,6 +13,8 @@ dependencies = [
     "sentence-transformers>=2.0",
     "langgraph>=0.1",
     "langchain-anthropic>=0.3",
+    "langchain-ollama>=0.2",
+    "langchain-openai>=0.3",
 ]
 
 [tool.hatch.build.targets.wheel]

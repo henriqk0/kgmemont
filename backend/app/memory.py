@@ -20,29 +20,55 @@ async def connect_memory() -> None:
     """Initialize MemoryIntegration. No-ops if package unavailable."""
     global _memory
     try:
-        from neo4j_agent_memory import MemoryIntegration, SessionStrategy
+        from pydantic import SecretStr
+
+        from neo4j_agent_memory import MemoryClient, MemoryIntegration, MemorySettings, SessionStrategy
+        from neo4j_agent_memory.config.settings import (
+            EmbeddingConfig,
+            EmbeddingProvider,
+            ExtractionConfig,
+            Neo4jConfig,
+        )
 
         strategy_map = {
             "per_conversation": SessionStrategy.PER_CONVERSATION,
             "per_day": SessionStrategy.PER_DAY,
             "persistent": SessionStrategy.PERSISTENT,
         }
+
+        client = MemoryClient(
+            MemorySettings(
+                neo4j=Neo4jConfig(
+                    uri=settings.neo4j_uri,
+                    username=settings.neo4j_username,
+                    password=SecretStr(settings.neo4j_password),
+                    database=settings.neo4j_database,
+                ),
+                embedding=EmbeddingConfig(
+                    provider=EmbeddingProvider.SENTENCE_TRANSFORMERS,
+                    model="all-MiniLM-L6-v2",
+                ),
+                extraction=ExtractionConfig(
+                    enable_spacy=True,
+                    enable_gliner=False,
+                    enable_llm_fallback=False,
+                    spacy_model="en_core_web_sm",
+                ),
+            )
+        )
+        await client.connect()
+
         _memory = MemoryIntegration(
-            neo4j_uri=settings.neo4j_uri,
-            neo4j_password=settings.neo4j_password,
-            neo4j_user=settings.neo4j_username,
+            client=client,
             session_strategy=strategy_map.get(
                 settings.session_strategy, SessionStrategy.PER_CONVERSATION
             ),
             auto_extract=True,
             auto_preferences=True,
         )
-        await _memory.connect()
         logger.info(
-            "MemoryIntegration connected (strategy=%s, extract=%s, preferences=%s)",
+            "MemoryIntegration connected (strategy=%s, embedder=sentence-transformers)",
             settings.session_strategy,
-            True,
-            True,
         )
     except ImportError:
         logger.info("neo4j-agent-memory not installed — memory disabled")
