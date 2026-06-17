@@ -1,0 +1,455 @@
+{
+    "class_models": {
+        "classes": [
+            {
+                "name": "Livro",
+                "stereotype": "entity",
+                "class_attributes": [
+                    {
+                        "name": "titulo",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "autor",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "editora",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "edicao",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "isbn",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "categoria",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "ano_publicacao",
+                        "attr_type": "integer",
+                        "is_multiple": false,
+                        "valid_values": []
+                    }
+                ]
+            },
+            {
+                "name": "Exemplar",
+                "stereotype": "entity",
+                "class_attributes": [
+                    {
+                        "name": "codigo_patrimonio",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "estado_conservacao",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": [
+                            "novo",
+                            "bom",
+                            "regular",
+                            "danificado",
+                            "inutilizavel"
+                        ]
+                    },
+                    {
+                        "name": "localizacao",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "situacao_atual",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": [
+                            "disponivel para emprestimo",
+                            "emprestado",
+                            "reservado",
+                            "em manutencao",
+                            "indisponivel"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Usuario",
+                "stereotype": "entity",
+                "class_attributes": [
+                    {
+                        "name": "identificacao_usuario",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "nome",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    }
+                ]
+            },
+            {
+                "name": "Emprestimo",
+                "stereotype": "entity",
+                "class_attributes": [
+                    {
+                        "name": "data_emprestimo",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "data_prevista_devolucao",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "data_efetiva_devolucao",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "situacao_emprestimo",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": [
+                            "ativo",
+                            "finalizado"
+                        ]
+                    }
+                ]
+            }
+        ],
+        "associations": [
+            {
+                "src": {
+                    "class_name": "Livro",
+                    "class_min": 5,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Exemplar",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Usuario",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Exemplar",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            }
+        ],
+        "relations": [
+            {
+                "src": {
+                    "class_name": "Livro",
+                    "class_min": 5,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Exemplar",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Usuario",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Exemplar",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            }
+        ],
+        "inheritances": []
+    },
+    "usecase_models": {
+        "usecases": [
+            {
+                "id": 1,
+                "name": "Gerenciar Livros",
+                "usecase_events": [
+                    {
+                        "id": 1,
+                        "name": "Cadastrar Livro",
+                        "description": "Registra um novo livro no catálogo da biblioteca com suas informações cadastrais (título, autor, editora, edição, ISBN, categoria, ano de publicação).",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 2,
+                        "name": "Atualizar Informações de Livro",
+                        "description": "Modifica as informações cadastrais de um livro existente no catálogo.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 3,
+                        "name": "Remover Livro",
+                        "description": "Remove um livro do catálogo da biblioteca.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    }
+                ]
+            },
+            {
+                "id": 2,
+                "name": "Gerenciar Exemplares",
+                "usecase_events": [
+                    {
+                        "id": 4,
+                        "name": "Cadastrar Exemplar",
+                        "description": "Registra um novo exemplar físico de um livro, incluindo código de patrimônio, estado de conservação, localização e situação inicial.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 5,
+                        "name": "Atualizar Informações de Exemplar",
+                        "description": "Modifica as informações de um exemplar físico (e.g., código de patrimônio, localização, situação).",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 6,
+                        "name": "Atualizar Estado de Conservação de Exemplar",
+                        "description": "Reavalia e atualiza o estado de conservação de um exemplar (novo, bom, regular, danificado, inutilizável) sempre que necessário.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 7,
+                        "name": "Remover Exemplar",
+                        "description": "Remove um exemplar físico do acervo da biblioteca.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    }
+                ]
+            },
+            {
+                "id": 3,
+                "name": "Gerenciar Usuários",
+                "usecase_events": [
+                    {
+                        "id": 8,
+                        "name": "Cadastrar Usuário",
+                        "description": "Registra um novo usuário na base de dados da biblioteca.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 9,
+                        "name": "Atualizar Dados do Usuário",
+                        "description": "Modifica as informações cadastrais de um usuário existente.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 10,
+                        "name": "Remover Usuário",
+                        "description": "Remove um usuário da base de dados da biblioteca.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    }
+                ]
+            },
+            {
+                "id": 4,
+                "name": "Realizar Empréstimo",
+                "usecase_events": [
+                    {
+                        "id": 11,
+                        "name": "Registrar Empréstimo de Exemplar",
+                        "description": "Registra um empréstimo para um usuário, associando um exemplar disponível, e registrando datas de empréstimo e previsão de devolução. O sistema verifica as regras de negócio de disponibilidade e quantidade mínima de exemplares para autorização.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    }
+                ]
+            },
+            {
+                "id": 5,
+                "name": "Realizar Devolução",
+                "usecase_events": [
+                    {
+                        "id": 12,
+                        "name": "Registrar Devolução de Exemplar",
+                        "description": "Registra a devolução de um exemplar, atualiza sua situação para disponível (se não estiver reservado ou em manutenção) e permite reavaliar seu estado de conservação.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    }
+                ]
+            },
+            {
+                "id": 6,
+                "name": "Consultar Informações da Biblioteca",
+                "usecase_events": [
+                    {
+                        "id": 13,
+                        "name": "Consultar Empréstimos Ativos",
+                        "description": "Permite consultar quais exemplares estão emprestados, quais usuários estão com empréstimos ativos e as datas previstas de devolução.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 14,
+                        "name": "Consultar Disponibilidade de Exemplares",
+                        "description": "Permite consultar os exemplares disponíveis para empréstimo.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 15,
+                        "name": "Consultar Histórico de Empréstimos de Exemplar",
+                        "description": "Permite consultar o histórico de empréstimos de um exemplar específico.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 16,
+                        "name": "Consultar Histórico de Empréstimos de Usuário",
+                        "description": "Permite consultar o histórico de empréstimos de um usuário específico.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 17,
+                        "name": "Consultar Estatísticas de Acervo",
+                        "description": "Permite consultar a quantidade de exemplares de cada livro, quantos estão disponíveis, emprestados ou em manutenção.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 18,
+                        "name": "Consultar Livros Bloqueados para Empréstimo",
+                        "description": "Permite consultar quais livros estão temporariamente bloqueados para empréstimo devido à quantidade insuficiente de exemplares.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    },
+                    {
+                        "id": 19,
+                        "name": "Consultar Registros Históricos para Auditoria",
+                        "description": "Permite consultar registros históricos de empréstimos e devoluções para fins de auditoria e acompanhamento do uso do acervo.",
+                        "actor": {
+                            "id": 1,
+                            "name": "Funcionário da Biblioteca",
+                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}
+
