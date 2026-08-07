@@ -1,8 +1,8 @@
 # CLAUDE.md — Project Source of Truth
 
 > **Location:** `.claude/CLAUDE.md`
-> **Audience:** AI assistants (Claude, Copilot, etc.) and human developers working on this project.
-> **Purpose:** This document is thetrauthoritative reference for architecture, development workflows, constraints, and coding standards. Every contributor — human or AI — **must** read and comply with every section before writing a single line of code.
+> **Audience:** AI assistants and human developers.
+> **Purpose:** Authoritative reference for architecture, workflows, constraints, and code standards. Every contributor **must** read and comply before writing code.
 
 ---
 
@@ -13,31 +13,34 @@
 3. [Build & Development Commands](#3-build--development-commands)
 4. [Core Architecture Principles](#4-core-architecture-principles)
 5. [Skill-Driven Development Workflow](#5-skill-driven-development-workflow)
-6. [Strict Constraints](#6-strict-constraints)
-7. [Code Style & Quality Standards](#7-code-style--quality-standards)
-8. [Error Handling Standards](#8-error-handling-standards)
-9. [Dependency Management](#9-dependency-management)
-10. [Glossary](#10-glossary)
+6. [Validation Architecture](#6-validation-architecture)
+7. [Strict Constraints](#7-strict-constraints)
+8. [Code Style & Quality Standards](#8-code-style--quality-standards)
+9. [Error Handling Standards](#9-error-handling-standards)
+10. [Dependency Management](#10-dependency-management)
+11. [Glossary](#11-glossary)
 
 ---
 
 ## 1. Project Overview
 
-This system is a **backend AI platform** that leverages a **Neo4j knowledge graph** to assist in software engineering workflows, specifically:
+Backend AI platform that uses a **Neo4j knowledge graph** for software engineering artifact generation:
 
-- **Architecture Review:** Automated analysis of software architecture against a canonical ontology stored in the graph.
-- **Code Generation:** LLM-powered code generation (via OpenRouter) guided and constrained by the knowledge graph's meta-model.
+- **Architecture Review:** Analyzes architecture REX payloads against a canonical ontology.
+- **Code Generation:** LLM-powered code generation constrained by the graph meta-model.
 
 ### Core Tech Stack
 
 | Layer               | Technology                  | Notes                                                   |
 | ------------------- | --------------------------- | ------------------------------------------------------- |
 | API Framework       | **FastAPI**                 | Async-first, fully typed                                |
-| Agent Orchestration | **LangGraph**               | Stateful graph-based agent workflows                    |
-| Knowledge Graph     | **Neo4j**                   | Runs via Docker; canonical source of truth for ontology |
-| LLM Provider        | **OpenRouter API**          | Unified access to multiple LLM backends                 |
-| Testing             | **pytest + pytest-asyncio** | TDD is mandatory — see §6                               |
-| Containerization    | **Docker / Docker Compose** | Neo4j and any auxiliary services                        |
+| Pipeline/Stages     | **Custom Pipeline Pattern** | Composable Stage ABC in `app/pipelines/`                |
+| Agent Orchestration | **LangGraph**               | Stateful graph-based workflows (reserved for code-gen)   |
+| Knowledge Graph     | **Neo4j**                   | Docker; canonical ontology in `app/ontology/registry.py` |
+| LLM Provider        | **OpenRouter API**          | Unified LLM access via `app/core/llm.py`                |
+| Validation          | **Pydantic + OntologyValidator + OntologyAuditor** | Pre + post insertion |
+| Testing             | **pytest + pytest-asyncio** | TDD mandatory                                           |
+| Containerization    | **Docker Compose**          | Neo4j community on ports 7688/7475                      |
 
 ---
 
@@ -48,41 +51,74 @@ This system is a **backend AI platform** that leverages a **Neo4j knowledge grap
 ├── .claude/
 │   ├── CLAUDE.md                   # ← You are here
 │   └── skills/
-│       ├── graph-ontology/         # Meta-model & ontology constraints
-│       │   └── SKILLS.md
-│       ├── json-ingestion/         # JSON schema & parsing rules
-│       │   └── SKILLS.md
-│       ├── architecture-review/    # Architecture review agent skill
-│       │   └── SKILLS.md
-│       ├── code-generation/        # Code generation agent skill
-│       │   └── SKILLS.md
-│       └── <feature-name>/         # One folder per feature (see §5)
-│           └── SKILLS.md
+│       ├── ontological-meta-model/ # Canonical node/edge/constraint definitions
+│       │   └── SKILL.md
+│       ├── rex-json-ingestion/     # REX JSON schema + mapping rules
+│       │   └── SKILL.md
+│       ├── pipeline-abstraction/   # Composable Stage/Pipeline pattern
+│       │   └── SKILL.md
+│       ├── architecture-review/    # Validate + LLM review endpoint
+│       │   └── SKILL.md
+│       ├── graph-audit/            # Post-insertion ontology audit
+│       │   └── SKILL.md
+│       └── langgraph-agent-workflow/ # LangGraph StateGraph patterns
+│           └── SKILL.md
 │
 ├── app/
-│   ├── main.py                     # FastAPI application entrypoint
-│   ├── api/
-│   │   └── v1/
-│   │       └── routes/             # One module per domain/resource
-│   ├── agents/                     # LangGraph agent definitions
-│   │   ├── graph.py                # Master LangGraph StateGraph
-│   │   └── nodes/                  # Individual agent node implementations
-│   ├── services/                   # Business logic, decoupled from API layer
-│   ├── repositories/               # All Neo4j query logic lives here
-│   ├── schemas/                    # Pydantic models (request, response, internal)
-│   ├── ontology/                   # Ontology validation logic
-│   └── core/
-│       ├── config.py               # Settings via pydantic-settings
-│       ├── database.py             # Neo4j driver lifecycle
-│       └── llm.py                  # OpenRouter client wrapper
+│   ├── __init__.py
+│   ├── main.py                     # FastAPI entrypoint with lifespan, CORS, /health
+│   │
+│   ├── api/v1/routes/
+│   │   ├── __init__.py             # Composes all sub-routers
+│   │   ├── ingestion.py            # POST /ingest/rex (sync + async)
+│   │   ├── review.py               # POST /review  (ontology validation + LLM review)
+│   │   └── audit.py                # POST /audit   (post-insertion graph audit)
+│   │
+│   ├── pipelines/
+│   │   ├── __init__.py
+│   │   └── base.py                 # Stage ABC + Pipeline compositor
+│   │
+│   ├── agents/                     # LangGraph (reserved for code-gen agent)
+│   │   ├── graph.py                # StateGraph: validate → review
+│   │   ├── state.py                # ArchitectureReviewState TypedDict
+│   │   └── nodes/
+│   │       ├── validate_node.py
+│   │       └── review_node.py
+│   │
+│   ├── core/
+│   │   ├── config.py               # pydantic-settings (Neo4j, OpenRouter, FastAPI)
+│   │   ├── database.py             # Neo4j async driver lifecycle
+│   │   ├── llm.py                  # OpenRouter wrapper (complete, complete_stream)
+│   │   └── exceptions.py           # AppBaseError hierarchy
+│   │
+│   ├── ontology/
+│   │   ├── registry.py             # 26 node labels, 19 relationship types, inheritance map
+│   │   ├── validator.py            # Pre-insertion: 7 violation types (UNKNOWN_LABEL, INVALID_PROPERTY, ABSTRACT_INSTANTIATION, INVALID_INHERITANCE, INVALID_EDGE_TYPE, DIRECTION_VIOLATION, CARDINALITY_VIOLATION)
+│   │   └── auditor.py              # Post-insertion: queries live Neo4j, validates actual graph state
+│   │
+│   ├── repositories/
+│   │   ├── base.py                 # BaseRepository with run_query / run_query_single
+│   │   ├── ingestion_repo.py       # 20+ Cypher merge/link methods for REX → Neo4j
+│   │   ├── ontology_repo.py        # Schema visualization, LLM excerpt generation
+│   │   └── migrations/__init__.py  # Constraints + PrimitiveType seed nodes
+│   │
+│   ├── schemas/
+│   │   ├── ingestion.py            # RexPayload, ClassSchema, AssociationSchema, etc.
+│   │   └── __init__.py             # Response schemas (QueuedResponse, etc.)
+│   │
+│   └── services/
+│       └── ingestion_service.py    # 11-step REX ingestion pipeline orchestrator
 │
 ├── tests/
-│   ├── conftest.py                 # Shared fixtures (DB, client, mocks)
-│   ├── unit/                       # Pure unit tests (no I/O)
-│   ├── integration/                # Tests against real Neo4j (Docker)
-│   └── e2e/                        # Full API flow tests
+│   ├── conftest.py                 # Fixtures: sample_rex_payload
+│   └── unit/
+│       ├── test_ontology_validator.py   # 24 tests
+│       ├── test_ontology_auditor.py     # 11 tests
+│       ├── test_pipeline_base.py        # 6 tests
+│       ├── test_ingestion_schema.py     # 9 tests
+│       └── test_routes.py              # 7 tests (health, ingest, review, audit)
 │
-├── docker-compose.yml
+├── docker-compose.yml              # Neo4j 5 community on ports 7688/7475
 ├── pyproject.toml
 └── .env.example
 ```
@@ -94,445 +130,201 @@ This system is a **backend AI platform** that leverages a **Neo4j knowledge grap
 ### 3.1 Environment Setup
 
 ```bash
-# 1. Copy and populate environment variables
 cp .env.example .env
-
-# 2. Create and activate a virtual environment
 python -m venv .venv
-source .venv/bin/activate       # Linux / macOS
-# .venv\Scripts\activate        # Windows
-
-# 3. Install all dependencies (including dev/test extras)
+source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-Required `.env` variables (minimum):
+Required `.env`:
 
 ```dotenv
-# Neo4j
-NEO4J_URI=bolt://localhost:7687
+NEO4J_URI=bolt://localhost:7688
 NEO4J_USER=neo4j
-NEO4J_PASSWORD=your_password
-
-# OpenRouter
-OPENROUTER_API_KEY=your_openrouter_key
+NEO4J_PASSWORD=strong_P4ssword
+OPENROUTER_API_KEY=sk-or-v1-...
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
-OPENROUTER_DEFAULT_MODEL=openai/gpt-4o
-
-# FastAPI
+OPENROUTER_DEFAULT_MODEL=poolside/laguna-m.1:free
 APP_ENV=development
 APP_HOST=0.0.0.0
 APP_PORT=8000
 ```
 
----
-
-### 3.2 Starting Neo4j via Docker
-
-**Always start the database before running the application or integration tests.**
+### 3.2 Starting Neo4j
 
 ```bash
-# Start Neo4j (and any other services defined in docker-compose.yml)
 docker compose up -d neo4j
-
-# Verify Neo4j is healthy
 docker compose ps
-
-# Tail Neo4j logs
-docker compose logs -f neo4j
-
-# Stop all services
-docker compose down
-
-# Stop and destroy volumes (full reset — use with caution)
-docker compose down -v
 ```
 
-The `docker-compose.yml` exposes:
+**Ports:** Bolt → `localhost:7688`, HTTP (Browser UI) → `localhost:7475`
 
-- **Bolt:** `localhost:7687`
-- **HTTP (Browser UI):** `localhost:7474`
-
----
-
-### 3.3 Running the FastAPI Application
+### 3.3 Running the Application
 
 ```bash
-# Development mode with hot-reload
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-
-# Production mode (no reload)
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
-
-# API documentation (auto-generated)
-# Swagger UI  → http://localhost:8000/docs
-# ReDoc       → http://localhost:8000/redoc
-# OpenAPI JSON → http://localhost:8000/openapi.json
+# Swagger → http://localhost:8000/docs
 ```
-
----
 
 ### 3.4 Running Tests
 
-> **TDD Rule:** Tests are run before code is considered complete. See §6.1 for the full TDD mandate.
-
 ```bash
-# Run the full test suite
-pytest
-
-# Run with verbose output and short traceback
-pytest -v --tb=short
-
-# Run only unit tests (fast, no external dependencies)
-pytest tests/unit/
-
-# Run only integration tests (requires Neo4j running via Docker)
-pytest tests/integration/
-
-# Run end-to-end tests
-pytest tests/e2e/
-
-# Run tests for a specific module
-pytest tests/unit/test_ontology_validator.py
-
-# Run a single test by name
-pytest -k "test_node_creation_validates_against_ontology"
-
-# Run with coverage report
-pytest --cov=app --cov-report=term-missing --cov-report=html
-
-# Run in watch mode (requires pytest-watch)
-ptw -- -v --tb=short
+pytest                                          # full suite
+pytest --cov=app --cov-report=term-missing      # with coverage
+pytest tests/unit/                              # unit only
+pytest -k "test_audit"                          # single test
 ```
 
-**Coverage threshold:** The project enforces a minimum of **85% coverage**. The CI pipeline will fail below this threshold. This is configured in `pyproject.toml`:
-
-```toml
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-testpaths = ["tests"]
-
-[tool.coverage.report]
-fail_under = 85
-```
+**Coverage threshold:** 75% (configured in `pyproject.toml`)
 
 ---
 
 ## 4. Core Architecture Principles
 
-### 4.1 System Architecture Overview
+### 4.1 Two-Layer Validation
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        FastAPI Layer                         │
-│         (Routes → Request Validation → Response)            │
-└───────────────────────────┬─────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    Service Layer                             │
-│         (Business logic, orchestration triggers)            │
-└───────────────────────────┬─────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  LangGraph Agent Layer                       │
-│   StateGraph with typed state, nodes, and conditional edges  │
-│                                                             │
-│   ┌──────────┐   ┌───────────┐   ┌──────────────────────┐  │
-│   │  Ingest  │──▶│  Validate │──▶│  Review / Generate   │  │
-│   │   Node   │   │   Node    │   │        Node          │  │
-│   └──────────┘   └───────────┘   └──────────────────────┘  │
-└──────────┬──────────────┬──────────────────────┬────────────┘
-           │              │                      │
-           ▼              ▼                      ▼
-┌──────────────┐  ┌──────────────┐    ┌─────────────────────┐
-│   Neo4j      │  │  Ontology    │    │   OpenRouter API     │
-│  Repository  │  │  Validator   │    │  (LLM Completion)    │
-│  (Cypher)    │  │              │    │                      │
-└──────────────┘  └──────────────┘    └─────────────────────┘
+REX JSON ──► Pre-insertion ──► Neo4j ──► Post-insertion
+                    │                          │
+            Pydantic +                    OntologyAuditor
+            OntologyValidator             (queries live graph,
+            (stateless, no I/O)            validates actual state)
 ```
 
----
+- **Pre-insertion** (`app/ontology/validator.py`): Pure functions. Validates payload against registry before any Neo4j write. Used by both `/ingest/rex` and `/review`.
+- **Post-insertion** (`app/ontology/auditor.py`): Queries the live Neo4j graph. Validates labels, properties, relationships, inheritance, and cardinality against the registry. Available via `POST /api/v1/audit/`.
 
-### 4.2 LangGraph Integration
+### 4.2 Pipeline Pattern
 
-- All multi-step agent workflows are defined as **LangGraph `StateGraph` instances** in `app/agents/`.
-- **Agent state** must be a typed `TypedDict` or Pydantic model. Never use untyped dicts as graph state.
-- Each agent **node** is a pure async function: `async def node_name(state: AgentState) -> AgentState`.
-- **Conditional edges** must be deterministic: their routing functions must be unit-testable without I/O.
-- Graphs must be **compiled once at startup** and reused — never compiled per-request.
+New features should compose `Stage` subclasses into a `Pipeline`:
 
 ```python
-# Example: Correct graph state definition
-from typing import TypedDict, Annotated
-from langgraph.graph.message import add_messages
+from app.pipelines.base import Pipeline, PipelineContext, Stage
 
-class ArchitectureReviewState(TypedDict):
-    raw_input: str
-    parsed_json: dict | None
-    ontology_violations: list[str]
-    llm_review: str | None
-    messages: Annotated[list, add_messages]
+class ValidateStage(Stage):
+    async def process(self, ctx: PipelineContext) -> PipelineContext:
+        ctx.violations.extend(validate(ctx.payload))
+        ctx.halt = bool(ctx.violations)
+        return ctx
+
+pipeline = Pipeline(stages=[ValidateStage(), PersistStage()])
+ctx = await pipeline.run(PipelineContext(payload=data))
 ```
 
----
+### 4.3 API Endpoints
 
-### 4.3 Neo4j Repository Pattern
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/health` | Health check (reports Neo4j status) |
+| POST | `/api/v1/ingest/rex` | Ingest REX payload. `?mode=sync` for synchronous, `?mode=async` (default) for background task |
+| POST | `/api/v1/review/` | Validate + LLM review. Body: `RexPayload` JSON |
+| POST | `/api/v1/audit/` | Post-insertion ontology audit against live Neo4j |
 
-- **All Cypher queries are isolated in `app/repositories/`**. No Cypher string may appear in service, API, or agent layers.
-- Repositories are **async classes** using the official `neo4j` Python async driver.
-- Queries must be **parameterized** — never use f-strings or `.format()` to build Cypher queries (injection risk).
-- Every repository method must have a corresponding integration test in `tests/integration/`.
+### 4.4 Neo4j Repository Pattern
 
-```python
-# CORRECT — parameterized query
-async def get_component_by_name(self, name: str) -> dict | None:
-    async with self._driver.session() as session:
-        result = await session.run(
-            "MATCH (c:Component {name: $name}) RETURN c",
-            name=name,
-        )
-        record = await result.single()
-        return dict(record["c"]) if record else None
+- **All Cypher in `app/repositories/`** — never in services, API, or agents.
+- **Async `neo4j` driver** — parameterized queries only, no f-strings.
+- Every repo method should have a corresponding test.
 
-# WRONG — never do this
-query = f"MATCH (c:Component {{name: '{name}'}}) RETURN c"
-```
+### 4.5 OpenRouter LLM Client
 
----
-
-### 4.4 OpenRouter LLM Client
-
-- All LLM calls are routed through the **`app/core/llm.py` wrapper**. No direct HTTP calls to OpenRouter anywhere else.
-- Every LLM prompt must include **ontology context** derived from the graph (see §6.3).
-- LLM responses must be **validated** before being stored or returned. Use structured outputs (JSON mode) where possible.
-- Rate limits, retries, and timeouts are managed in `app/core/llm.py` exclusively.
+- All LLM calls through `app/core/llm.py` — no direct HTTP to OpenRouter elsewhere.
+- Rate limits, retries, and timeouts managed exclusively there.
 
 ---
 
 ## 5. Skill-Driven Development Workflow
 
-This project uses a **Skill-Driven Development** model. Every meaningful feature is documented as a "skill" before implementation begins.
+### 5.1 Skill File Convention
 
-### 5.1 The `.claude/skills/` Pattern
+- Folder: `.claude/skills/<kebab-case-name>/`
+- File: `SKILL.md` (singular, uppercase) — **not** `SKILLS.md`
+- Must exist before any implementation begins.
 
-**Rule:** Before any feature is implemented, a dedicated folder must exist at:
+### 5.2 Canonical Skills
 
-```
-.claude/skills/<feature-name>/
-```
+| Skill Folder | Purpose |
+|---|---|
+| `.claude/skills/ontological-meta-model/` | Node labels, relationship types, property constraints, cardinality rules |
+| `.claude/skills/rex-json-ingestion/` | REX JSON schema, parsing rules, mapping to Neo4j |
+| `.claude/skills/pipeline-abstraction/` | `Stage`/`Pipeline` composable orchestration pattern |
+| `.claude/skills/architecture-review/` | Ontology validation + LLM architecture review endpoint |
+| `.claude/skills/graph-audit/` | Post-insertion graph audit against ontology registry |
+| `.claude/skills/langgraph-agent-workflow/` | LangGraph StateGraph typed state, nodes, conditional edges |
 
-This folder **must** contain a `SKILLS.md` file.
-
-The folder name must:
-
-- Be **lowercase and hyphenated** (e.g., `architecture-review`, `json-ingestion`).
-- **Match exactly** the name used in code modules, API routes, and test directories.
-- Represent a **single, cohesive capability** — not a catch-all.
-
-### 5.2 The `SKILLS.md` File Structure
-
-Every `SKILLS.md` must follow this template:
-
-```markdown
-# Skill: <Feature Name>
-
-## 1. Purpose
-
-One paragraph describing what this skill does and why it exists.
-
-## 2. Inputs
-
-Describe the exact inputs this skill/feature accepts (data types, formats, sources).
-
-## 3. Outputs
-
-Describe the exact outputs (data types, formats, side effects).
-
-## 4. Dependencies
-
-List internal modules, external services, and other skills this feature depends on.
-
-## 5. Graph Ontology Interactions
-
-Describe which Neo4j node labels, relationship types, and properties this skill reads or writes.
-Must reference `.claude/skills/graph-ontology/SKILLS.md`.
-
-## 6. LLM Interaction (if applicable)
-
-Describe the prompt structure, expected output format, and validation rules for any LLM calls.
-
-## 7. Constraints & Business Rules
-
-List all hard rules that this skill must enforce (validations, limits, ontology compliance).
-
-## 8. API Contract (if applicable)
-
-Document the endpoint(s), HTTP methods, request schema, and response schema.
-
-## 9. Test Plan
-
-List the key test cases that must pass for this skill to be considered complete.
-Include unit, integration, and e2e tests as applicable.
-
-## 10. Implementation Checklist
-
-- [ ] SKILLS.md authored and reviewed
-- [ ] Failing tests written
-- [ ] Implementation written to pass tests
-- [ ] Ontology compliance verified
-- [ ] Code reviewed and merged
-```
-
-### 5.3 Canonical Skills (Pre-defined)
-
-The following skills are foundational and **must be consulted before any implementation work**:
-
-| Skill Folder                          | Purpose                                                                                                                                         |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.claude/skills/graph-ontology/`      | Defines the Neo4j meta-model: node labels, relationship types, property constraints, and cardinality rules. **This is the ontology authority.** |
-| `.claude/skills/json-ingestion/`      | Defines the `.json` input schema, parsing rules, validation logic, and mapping to graph nodes/relationships.                                    |
-| `.claude/skills/architecture-review/` | Defines the architecture review agent workflow, prompt templates, and output format.                                                            |
-| `.claude/skills/code-generation/`     | Defines the code generation agent workflow, code templates, and validation pipeline.                                                            |
-
-### 5.4 Workflow: Implementing a New Feature
-
-Follow this sequence **without exception**:
+### 5.3 Implementation Sequence
 
 ```
-1. Create `.claude/skills/<feature-name>/SKILLS.md`
-   └── Fill every section of the SKILLS.md template.
-
-2. Get SKILLS.md reviewed (or self-review against this document).
-
-3. Write failing tests in `tests/` mirroring the skill's test plan.
-   └── Tests must fail before any production code is written. (See §6.1)
-
-4. Implement production code to make tests pass.
-   └── Consult graph-ontology/SKILLS.md for any graph interactions.
-   └── Consult json-ingestion/SKILLS.md for any data parsing.
-
-5. Validate ontology compliance (see §6.3).
-
-6. Achieve coverage threshold, then open for review.
+1. Author .claude/skills/<feature>/SKILL.md
+2. Write failing tests
+3. Implement to make tests pass
+4. Run full test suite + coverage check
 ```
 
 ---
 
-## 6. Strict Constraints
+## 6. Validation Architecture
 
-### 6.1 Test-Driven Development (TDD) — Mandatory
+### 6.1 Pre-Insertion Validator (`app/ontology/validator.py`)
 
-**TDD is not optional.** The following rules are enforced:
+Stateless functions operating against `app/ontology/registry.py`:
 
-1. **Red first:** Write a failing test that specifies the desired behavior. Commit it.
-2. **Green:** Write the minimum production code to make the test pass.
-3. **Refactor:** Clean up both test and production code without changing behavior.
-4. **No production code without a test.** If there is no test covering a code path, that code path does not belong in the codebase.
-5. Tests must be written in the same PR/commit as the feature, not after.
+| Function | Checks |
+|---|---|
+| `validate_label(label)` | Label registered + not abstract |
+| `validate_property(label, prop, val)` | Property declared for label |
+| `validate_inheritance(child, parent)` | Matches inheritance map |
+| `validate_relationship(type, src, tgt)` | Exists in relationship map; catches reversed direction |
+| `validate_cardinality(label, edges)` | Mandatory edges (min≥1) exist |
 
-**AI assistants must follow TDD as well.** When asked to implement a feature:
+### 6.2 Post-Insertion Auditor (`app/ontology/auditor.py`)
 
-- First output the test file.
-- Then output the implementation file.
-- Never reverse this order.
+Queries live Neo4j via `CALL db.labels()`, `MATCH (n)-[r]->(m)`, etc., then runs the same validation functions against the actual graph state. Catches:
+- Manual graph edits that violate ontology
+- Partial migrations / pipeline bugs
+- Missing mandatory relationships
+- Invalid inheritance chains
 
-```python
-# Example TDD sequence for a new repository method:
+### 6.3 Case-Insensitive Primitive Types
 
-# STEP 1 — Write this test first (it will fail):
-# tests/integration/test_component_repository.py
-async def test_get_component_by_name_returns_none_when_not_found(repo, neo4j_session):
-    result = await repo.get_component_by_name("NonExistentComponent")
-    assert result is None
-
-# STEP 2 — Only then write the implementation:
-# app/repositories/component_repository.py
-async def get_component_by_name(self, name: str) -> dict | None:
-    ...
-```
+`attr_type` values `"string"`, `"integer"`, `"boolean"`, `"double"` are normalized to `"String"`, `"Integer"`, `"Boolean"`, `"Double"` (canonical forms seeded as `:PrimitiveType` nodes in migrations).
 
 ---
 
-### 6.2 JSON Schema Validation
+## 7. Strict Constraints
 
-Any `.json` file ingested by the system must:
+### 7.1 TDD — Mandatory
 
-1. Be validated against the schema defined in `.claude/skills/json-ingestion/SKILLS.md` **before** any processing.
-2. Use **Pydantic models** for schema enforcement — never raw `dict` validation.
-3. Raise a structured `ValidationError` (mapped to HTTP 422) on schema violations.
-4. Never be passed directly to the LLM or written to Neo4j without passing validation.
+1. Red: Write failing test first.
+2. Green: Minimum implementation.
+3. Refactor: Clean up.
+4. No production code without a test.
 
-```python
-# Correct approach — validate at the boundary
-from app.schemas.ingestion import IngestionPayload
-from pydantic import ValidationError
+### 7.2 Ontology Compliance
 
-async def ingest_json(raw: dict) -> IngestionPayload:
-    try:
-        return IngestionPayload.model_validate(raw)
-    except ValidationError as exc:
-        raise IngestionValidationError(detail=exc.errors()) from exc
-```
+- All Cypher labels/relationships/properties must match `app/ontology/registry.py`.
+- LLM prompts involving the graph must include ontology context.
+- Any ontology extension requires: registry update + migration + tests.
 
----
+### 7.3 All LLM calls through `app/core/llm.py`
 
-### 6.3 Ontology Compliance — Non-Negotiable
+No raw HTTP calls to OpenRouter elsewhere.
 
-The **canonical graph ontology** is defined in `.claude/skills/graph-ontology/SKILLS.md`. Every interaction with Neo4j and every LLM operation that involves the knowledge graph must comply with this ontology.
+### 7.4 Async-First
 
-**Rules:**
-
-1. **Node labels** used in Cypher queries must be drawn exclusively from the ontology's label registry.
-2. **Relationship types** must match the ontology's relationship definitions exactly (case-sensitive).
-3. **Property names and types** must match the ontology schema. No ad-hoc properties may be added to nodes or relationships.
-4. **LLM prompts** that ask the model to generate Cypher or reason about graph entities must include an ontology excerpt as context. This excerpt is generated programmatically from Neo4j at runtime — never hardcoded in prompt strings.
-5. **LLM outputs** that contain Cypher queries must be parsed and validated against the ontology before execution.
-6. Any **ontology extension** (new label, relationship type, or property) requires:
-   - An update to `.claude/skills/graph-ontology/SKILLS.md`.
-   - A migration script in `app/repositories/migrations/`.
-   - Corresponding test coverage.
-
-```python
-# Correct — inject ontology context into every LLM call involving the graph
-async def build_review_prompt(component_name: str, ontology: OntologyContext) -> str:
-    return REVIEW_PROMPT_TEMPLATE.format(
-        component_name=component_name,
-        ontology_labels=ontology.labels_as_text(),
-        ontology_relationships=ontology.relationships_as_text(),
-    )
-```
+All I/O must be `async`. Blocking I/O forbidden in `async def` contexts.
 
 ---
 
-### 6.4 No Direct LLM Calls Outside `app/core/llm.py`
+## 8. Code Style & Quality Standards
 
-- The OpenRouter client is instantiated **once** in `app/core/llm.py`.
-- All agent nodes call the `LLMClient` abstraction — never the raw HTTP client.
-- This ensures that retry logic, token counting, model selection, and logging are applied uniformly.
-
----
-
-### 6.5 Async-First
-
-- All I/O operations (database, HTTP, file) must be `async`.
-- Blocking I/O (e.g., `open()`, `requests.get()`) is forbidden in any `async def` context.
-- Use `anyio.to_thread.run_sync()` if a blocking third-party library is unavoidable.
-
----
-
-## 7. Code Style & Quality Standards
-
-### 7.1 Python Standards
-
-- **Python version:** 3.11+
-- **Style guide:** PEP 8, enforced via `ruff`.
-- **Formatter:** `ruff format` (Black-compatible).
-- **Linter:** `ruff check` with the following rule sets enabled: `E`, `W`, `F`, `I`, `UP`, `B`, `C4`, `ANN`.
-- **Type checker:** `mypy` in strict mode.
-
-Run all quality checks:
+- **Python:** 3.11+
+- **Formatter:** `ruff format`
+- **Linter:** `ruff check` (E, W, F, I, UP, B, C4, ANN)
+- **Type checker:** `mypy --strict`
+- **Type hints mandatory** on all function signatures
+- Use `X | None`, `list[X]`, `dict[K,V]` (no `Optional`, `List`, `Dict`)
+- Routes contain zero business logic — validate → call service → return
 
 ```bash
 ruff format .
@@ -542,132 +334,32 @@ mypy app/
 
 ---
 
-### 7.2 Type Hinting
+## 9. Error Handling Standards
 
-Type hints are **mandatory on all function signatures** — parameters and return types.
-
-```python
-# CORRECT
-async def validate_component(
-    component_id: str,
-    ontology: OntologyContext,
-) -> ValidationResult:
-    ...
-
-# WRONG — missing type hints
-async def validate_component(component_id, ontology):
-    ...
-```
-
-- Use `X | None` (Python 3.10+ union syntax) instead of `Optional[X]`.
-- Use `list[X]`, `dict[K, V]` instead of `List[X]`, `Dict[K, V]`.
-- All Pydantic models must use `model_config = ConfigDict(strict=True)`.
-
----
-
-### 7.3 FastAPI Conventions
-
-- **Routers** are defined in `app/api/v1/routes/` with one file per resource domain.
-- **Route handlers** contain zero business logic — they validate input, call a service, and return a response.
-- **Dependency injection** via `Depends()` is used for: DB sessions, authentication, service instances, and settings.
-- **Response models** must always be specified on route decorators — no naked `dict` returns.
+### 9.1 Exception Hierarchy (`app/core/exceptions.py`)
 
 ```python
-# CORRECT
-@router.post(
-    "/components",
-    response_model=ComponentResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Create a new Component node in the knowledge graph",
-)
-async def create_component(
-    payload: ComponentCreateRequest,
-    service: ComponentService = Depends(get_component_service),
-) -> ComponentResponse:
-    return await service.create(payload)
+AppBaseError
+├── OntologyViolationError    → 409 Conflict
+├── IngestionValidationError  → 422 Unprocessable Entity
+├── RepositoryError           → 503 Service Unavailable
+└── LLMError                  → 502 Bad Gateway
 ```
 
----
+### 9.2 Logging
 
-### 7.4 Pydantic Models
-
-- All request and response schemas live in `app/schemas/`.
-- Field descriptions and examples must be provided using `Field(description=..., examples=[...])`.
-- Never expose internal graph IDs (Neo4j element IDs) directly in API responses — map them to application-level UUIDs.
-
----
-
-### 7.5 Naming Conventions
-
-| Element                   | Convention             | Example                                       |
-| ------------------------- | ---------------------- | --------------------------------------------- |
-| Python files              | `snake_case`           | `component_repository.py`                     |
-| Classes                   | `PascalCase`           | `ComponentRepository`                         |
-| Functions / methods       | `snake_case`           | `get_component_by_id`                         |
-| Constants                 | `SCREAMING_SNAKE_CASE` | `MAX_RETRY_ATTEMPTS`                          |
-| Pydantic models           | `PascalCase` + suffix  | `ComponentCreateRequest`, `ComponentResponse` |
-| Cypher node labels        | `PascalCase`           | `Component`, `Interface`                      |
-| Cypher relationship types | `SCREAMING_SNAKE_CASE` | `DEPENDS_ON`, `IMPLEMENTS`                    |
-| Skill folders             | `kebab-case`           | `architecture-review`                         |
-| Environment variables     | `SCREAMING_SNAKE_CASE` | `NEO4J_URI`                                   |
+- `logging` module only — never `print()`.
+- DEBUG: repositories, agents.
+- INFO: service-layer events.
+- ERROR: caught exceptions with full traceback.
+- Never log secrets (API keys, passwords, raw payloads).
 
 ---
 
-## 8. Error Handling Standards
-
-### 8.1 Exception Hierarchy
-
-Define a project-specific exception hierarchy in `app/core/exceptions.py`:
-
-```python
-class AppBaseError(Exception):
-    """Root exception for all application errors."""
-
-class OntologyViolationError(AppBaseError):
-    """Raised when an operation violates the graph ontology."""
-
-class IngestionValidationError(AppBaseError):
-    """Raised when an ingested JSON payload fails schema validation."""
-
-class RepositoryError(AppBaseError):
-    """Raised on unexpected Neo4j driver errors."""
-
-class LLMError(AppBaseError):
-    """Raised on OpenRouter API failures."""
-```
-
-### 8.2 FastAPI Exception Handlers
-
-Register global handlers in `app/main.py` for all custom exceptions. Map them to appropriate HTTP status codes:
-
-| Exception                  | HTTP Status               |
-| -------------------------- | ------------------------- |
-| `IngestionValidationError` | 422 Unprocessable Entity  |
-| `OntologyViolationError`   | 409 Conflict              |
-| `RepositoryError`          | 503 Service Unavailable   |
-| `LLMError`                 | 502 Bad Gateway           |
-| Unhandled `Exception`      | 500 Internal Server Error |
-
-### 8.3 Logging
-
-- Use Python's standard `logging` module configured via `app/core/config.py`.
-- **Never use `print()`** in production code.
-- Log at `DEBUG` level inside repositories and agents.
-- Log at `INFO` level for service-layer events (component created, review started, etc.).
-- Log at `ERROR` level for all caught exceptions, including full tracebacks.
-- **Never log sensitive data:** API keys, passwords, or raw user payloads.
-
----
-
-## 9. Dependency Management
-
-All dependencies are declared in `pyproject.toml`:
+## 10. Dependency Management
 
 ```toml
 [project]
-name = "kg-engineering-assistant"
-requires-python = ">=3.11"
-
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.30.0",
@@ -677,6 +369,7 @@ dependencies = [
     "langgraph>=0.2.0",
     "langchain-core>=0.3.0",
     "httpx>=0.27.0",
+    "openai>=1.0.0",
 ]
 
 [project.optional-dependencies]
@@ -691,29 +384,31 @@ dev = [
 ]
 ```
 
-- **Pin major versions** for production dependencies.
-- **Never install packages with `pip install` directly** in a dev session without adding them to `pyproject.toml`.
-- Run `pip install -e ".[dev]"` after any `pyproject.toml` change.
+- Pin major versions for production deps.
+- Never `pip install` without updating `pyproject.toml`.
+- Run `pip install -e ".[dev]"` after changes.
 
 ---
 
-## 10. Glossary
+## 11. Glossary
 
-| Term                   | Definition                                                                                                                                                                  |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Skill**              | A documented, self-contained capability of the system. Each skill lives in `.claude/skills/<name>/` and has a `SKILLS.md`.                                                  |
-| **Ontology**           | The formal definition of node labels, relationship types, and property constraints used in the Neo4j knowledge graph. Defined in `.claude/skills/graph-ontology/SKILLS.md`. |
-| **Meta-model**         | The abstract schema from which the ontology is derived. The foundation for all graph operations and LLM prompts.                                                            |
-| **Agent Node**         | A single async function within a LangGraph `StateGraph` responsible for one discrete reasoning or I/O step.                                                                 |
-| **Repository**         | A class in `app/repositories/` that owns all Cypher queries for a specific domain entity.                                                                                   |
-| **TDD**                | Test-Driven Development. Write failing tests before writing implementation code.                                                                                            |
-| **OpenRouter**         | The LLM gateway API used to access various language models in a unified way.                                                                                                |
-| **Ontology Violation** | Any operation (graph write or LLM output) that references a label, relationship type, or property not defined in the canonical ontology.                                    |
+| Term | Definition |
+|---|---|
+| **REX** | Architecture model JSON payload (classes, associations, use cases) |
+| **Skill** | Documented capability in `.claude/skills/<name>/SKILL.md` |
+| **Ontology** | Formal node/edge/property definitions in `app/ontology/registry.py` |
+| **Meta-model** | Abstract schema from which ontology is derived |
+| **Pipeline** | Composable `Stage` sequence in `app/pipelines/base.py` |
+| **Stage** | Single-responsibility step (`Stage.process(ctx) → ctx`) |
+| **Pre-insertion** | Validation before Neo4j write (Pydantic + OntologyValidator) |
+| **Post-insertion** | Audit of actual graph state against registry (OntologyAuditor) |
+| **Repository** | Class in `app/repositories/` owning all Cypher for a domain |
+| **TDD** | Test-Driven Development: failing test before implementation |
 
 ---
 
-> **Last Updated:** See git history for `CLAUDE.md`.
+> **Last Updated:** 2026-06-23
 > **Owner:** Architecture Team.
-> **Review Cycle:** This document must be reviewed and updated whenever a new skill is added, a breaking architecture change is made, or a new constraint is introduced.
+> **Review Cycle:** Update whenever a skill is added, architecture changes, or new constraints are introduced.
 >
-> _Every contributor — human or AI — is expected to have read this document in full before making any change to this codebase._
+> _Every contributor — human or AI — must read this document in full before making any change._

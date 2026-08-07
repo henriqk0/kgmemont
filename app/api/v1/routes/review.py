@@ -4,26 +4,34 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from app.agents.graph import review_graph
+from app.schemas.ingestion import RexPayload
+from app.services.ingestion_service import IngestionService
+from app.core.llm import complete
 
 router = APIRouter(prefix="/review", tags=["Review"])
 
 
 @router.post("/")
-async def review_architecture(raw_input: str) -> dict[str, object]:
+async def review_architecture(payload: RexPayload) -> dict[str, object]:
     try:
-        result = await review_graph.ainvoke(
-            {
-                "raw_input": raw_input,
-                "parsed_json": None,
-                "ontology_violations": [],
-                "llm_review": None,
-                "messages": [],
-            }
+        service = IngestionService()
+        violations = service._validate_against_ontology(payload)
+        payload_dict = payload.model_dump(mode="json")
+
+        prompt = (
+            "Review the following software architecture model against best practices. "
+            "Identify potential issues, risks, and improvement opportunities.\n\n"
+            f"{payload_dict}\n\n"
+            "Provide your review as a structured report with: "
+            "violations, recommendations, and overall score."
+        )
+        review = await complete(
+            system_prompt="You are an expert software architecture reviewer.",
+            user_prompt=prompt,
         )
         return {
-            "violations": result.get("ontology_violations", []),
-            "review": result.get("llm_review"),
+            "violations": violations,
+            "review": review,
         }
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Review failed: {exc}") from exc

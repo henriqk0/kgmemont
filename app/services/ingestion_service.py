@@ -31,8 +31,13 @@ class IngestionService:
     """Orchestrates the rex payload ingestion pipeline."""
 
     def __init__(self, repo: IngestionRepository | None = None) -> None:
-        self.repo = repo or IngestionRepository()
+        self._repo = repo
         self.validator = OntologyValidator()
+
+    def _get_repo(self) -> IngestionRepository:
+        if self._repo is None:
+            self._repo = IngestionRepository()
+        return self._repo
 
     async def ingest(self, payload: RexPayload, mode: str = "async") -> dict:
         job_id = str(uuid4())
@@ -46,6 +51,7 @@ class IngestionService:
         }
 
         try:
+            repo = self._get_repo()
             nodes_created: dict[str, int] = {}
             rels_created: dict[str, int] = {}
 
@@ -60,44 +66,44 @@ class IngestionService:
             for cls in payload.class_models.classes:
                 label = STEREOTYPE_TO_LABEL.get(cls.stereotype, "Class")
                 if label == "Class":
-                    await self.repo.merge_class_node(cls.name)
+                    await repo.merge_class_node(cls.name)
                 elif label == "Enum":
-                    await self.repo.merge_enum_node(cls.name)
+                    await repo.merge_enum_node(cls.name)
                 elif label == "ClassMask":
-                    await self.repo.merge_class_mask_node(cls.name)
+                    await repo.merge_class_mask_node(cls.name)
                 elif label == "PrimitiveType":
-                    await self.repo.merge_primitive_type_node(cls.name)
+                    await repo.merge_primitive_type_node(cls.name)
                 nodes_created[label] = nodes_created.get(label, 0) + 1
 
             # Step 4: MERGE INHERITS edges
             for cls in payload.class_models.classes:
                 label = STEREOTYPE_TO_LABEL.get(cls.stereotype, "Class")
                 if label == "Enum":
-                    await self.repo.merge_inherits(cls.name, "Enum", "Type")
+                    await repo.merge_inherits(cls.name, "Enum", "Type")
                     rels_created["INHERITS"] = rels_created.get("INHERITS", 0) + 1
                 elif label == "ClassMask":
-                    await self.repo.merge_inherits(cls.name, "ClassMask", "Class", cls.name)
+                    await repo.merge_inherits(cls.name, "ClassMask", "Class", cls.name)
                     rels_created["INHERITS"] = rels_created.get("INHERITS", 0) + 1
                 elif label == "PrimitiveType":
-                    await self.repo.merge_inherits(cls.name, "PrimitiveType", "Type")
+                    await repo.merge_inherits(cls.name, "PrimitiveType", "Type")
                     rels_created["INHERITS"] = rels_created.get("INHERITS", 0) + 1
 
             # Step 5-6: MERGE ClassAttribute + BELONGS_TO + VALUED_BY
             for cls in payload.class_models.classes:
                 label = STEREOTYPE_TO_LABEL.get(cls.stereotype, "Class")
                 for attr in cls.class_attributes:
-                    await self.repo.merge_class_attribute(attr.name, cls.name, label)
+                    await repo.merge_class_attribute(attr.name, cls.name, label)
                     rels_created["BELONGS_TO"] = rels_created.get("BELONGS_TO", 0) + 1
                     type_label = await self._resolve_type_label(attr.attr_type, payload)
                     if type_label:
                         canonical_type = attr.attr_type.capitalize()
-                        await self.repo.merge_valued_by(attr.name, canonical_type, type_label)
+                        await repo.merge_valued_by(attr.name, canonical_type, type_label)
                         rels_created["VALUED_BY"] = rels_created.get("VALUED_BY", 0) + 1
                     nodes_created["ClassAttribute"] = nodes_created.get("ClassAttribute", 0) + 1
 
             # Step 7: MERGE Relation + RelationClassReference
             for assoc in payload.class_models.associations:
-                await self.repo.merge_relation_and_references(assoc)
+                await repo.merge_relation_and_references(assoc)
                 nodes_created["Relation"] = nodes_created.get("Relation", 0) + 1
                 nodes_created["RelationClassReference"] = (
                     nodes_created.get("RelationClassReference", 0) + 2
@@ -107,7 +113,7 @@ class IngestionService:
 
             # Step 8: MERGE UseCase nodes
             for uc in payload.usecase_models.usecases:
-                await self.repo.merge_use_case(str(uc.id), uc.name)
+                await repo.merge_use_case(str(uc.id), uc.name)
                 nodes_created["UseCase"] = nodes_created.get("UseCase", 0) + 1
 
             # Step 9: MERGE Actor nodes (deduplicated by actor.id)
@@ -117,7 +123,7 @@ class IngestionService:
                     actor = event.actor
                     aid = str(actor.id)
                     if aid not in seen_actor_ids:
-                        await self.repo.merge_actor(aid, actor.name, actor.description)
+                        await repo.merge_actor(aid, actor.name, actor.description)
                         nodes_created["Actor"] = nodes_created.get("Actor", 0) + 1
                         seen_actor_ids.add(aid)
 
@@ -125,19 +131,19 @@ class IngestionService:
             for uc in payload.usecase_models.usecases:
                 for event in uc.usecase_events:
                     eid = str(event.id)
-                    await self.repo.merge_event(eid, event.name)
+                    await repo.merge_event(eid, event.name)
                     nodes_created["Event"] = nodes_created.get("Event", 0) + 1
 
-                    await self.repo.link_use_case_to_event(str(uc.id), eid)
+                    await repo.link_use_case_to_event(str(uc.id), eid)
                     rels_created["HAS_EVENT"] = rels_created.get("HAS_EVENT", 0) + 1
 
-                    await self.repo.link_actor_to_event(str(event.actor.id), eid)
+                    await repo.link_actor_to_event(str(event.actor.id), eid)
                     rels_created["TRIGGERS"] = rels_created.get("TRIGGERS", 0) + 1
 
-                    await self.repo.merge_step(event.description)
+                    await repo.merge_step(event.description)
                     nodes_created["Step"] = nodes_created.get("Step", 0) + 1
 
-                    await self.repo.link_event_to_step(eid, event.description)
+                    await repo.link_event_to_step(eid, event.description)
                     rels_created["HAS_STEP"] = rels_created.get("HAS_STEP", 0) + 1
 
             report["nodes_created"] = nodes_created
