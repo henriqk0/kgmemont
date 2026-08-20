@@ -1,0 +1,930 @@
+{
+    "narrative_models": {
+        "domain_narrative": {
+            "narrative": "O sistema é desenvolvido para gerenciar as operações de uma biblioteca, com o objetivo de otimizar a organização e a acessibilidade de seu acervo literário. Ele visa simplificar os processos de catalogação de obras e seus exemplares individuais, além de gerenciar todo o ciclo de empréstimos e devoluções de livros. Isso inclui a garantia da conformidade com as políticas da biblioteca relativas à disponibilidade de livros e às penalidades por atrasos, melhorando assim a eficiência e a experiência do usuário no ambiente da biblioteca.Diferentes perfis de usuários interagem com este sistema. O usuário geral pode visualizar todo o acervo da biblioteca e verificar a disponibilidade dos livros sem a necessidade de um cadastro prévio. Contudo, para realizar um empréstimo, o usuário deve estar registrado no sistema. O bibliotecário desempenha um papel administrativo central, sendo responsável pelo cadastro de novos usuários, o que envolve a coleta do nome, a criação de uma senha e o registro de um telefone ou email para contato. Além disso, o bibliotecário é o único responsável pela gestão completa de todas as transações de empréstimo, incluindo a efetivação presencial do empréstimo após a solicitação do usuário via sistema.O sistema oferece um conjunto robusto de funcionalidades para suportar essas operações. Ele permite o cadastro detalhado de obras literárias, registrando informações essenciais como título, ISBN e autor. Cada exemplar físico individual é meticulosamente rastreado, incluindo seu código único, a obra à qual pertence, sua situação atual de empréstimo e sua condição física. O sistema registra todas as transações de empréstimo, anotando a data do empréstimo, a data de devolução esperada e a data de devolução efetiva, que é preenchida somente quando o livro é devolvido, juntamente com a identificação do usuário que pegou o livro emprestado. Os usuários têm a capacidade de visualizar o catálogo completo da biblioteca e verificar quais livros estão disponíveis para empréstimo. Para usuários cadastrados, o sistema facilita a solicitação de empréstimos de livros. Crucialmente, o sistema impõe regras específicas de empréstimo: obras com um total de cinco ou menos exemplares físicos não podem ser emprestadas, e para obras com mais de cinco exemplares, um mínimo de três cópias deve sempre permanecer na coleção física da biblioteca. Além disso, o sistema calcula e aplica uma multa por atraso na devolução de um real para cada dia útil de atraso."
+        },
+        "questions": []
+    },
+    "requirement_models": {
+        "functional_requirements": [
+            {
+                "code": "FR001",
+                "description": "O sistema deve permitir o cadastro de obras, incluindo título, ISBN e autor.",
+                "actor_name": "Bibliotecário",
+                "objective": "Manter o catálogo de obras da biblioteca atualizado.",
+                "depends_on_requirements_codes": [],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR002",
+                "description": "O sistema deve permitir o cadastro de exemplares, incluindo código individual, referência à obra, situação atual de empréstimo e condição do livro.",
+                "actor_name": "Bibliotecário",
+                "objective": "Gerenciar o inventário físico dos livros da biblioteca.",
+                "depends_on_requirements_codes": [
+                    "FR001"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR003",
+                "description": "O sistema deve registrar um novo empréstimo com data de empréstimo, data de devolução esperada, e o usuário e exemplar envolvidos.",
+                "actor_name": "Bibliotecário",
+                "objective": "Formalizar o registro de um empréstimo no sistema.",
+                "depends_on_requirements_codes": [
+                    "FR001",
+                    "FR002",
+                    "FR005"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR004",
+                "description": "O sistema deve permitir a atualização de um empréstimo com a data de devolução efetiva.",
+                "actor_name": "Bibliotecário",
+                "objective": "Atualizar o status de um empréstimo após a devolução.",
+                "depends_on_requirements_codes": [
+                    "FR003"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR005",
+                "description": "O sistema deve permitir o cadastro de usuários, incluindo nome, senha, e um telefone ou email para contato.",
+                "actor_name": "Bibliotecário",
+                "objective": "Habilitar usuários para interagir com funcionalidades restritas do sistema.",
+                "depends_on_requirements_codes": [],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR006",
+                "description": "O sistema deve permitir ao bibliotecário efetivar presencialmente um empréstimo, utilizando uma solicitação prévia do usuário cadastrado e verificando as regras de negócio.",
+                "actor_name": "Bibliotecário",
+                "objective": "Concluir o processo de empréstimo de um exemplar a um usuário.",
+                "depends_on_requirements_codes": [
+                    "FR010",
+                    "FR003"
+                ],
+                "apply_business_rules_codes": [
+                    "BR001",
+                    "BR002",
+                    "BR004"
+                ],
+                "priority": "must"
+            },
+            {
+                "code": "FR007",
+                "description": "O sistema deve permitir ao bibliotecário registrar a devolução de um exemplar, atualizando o empréstimo correspondente e calculando multas, se aplicável.",
+                "actor_name": "Bibliotecário",
+                "objective": "Processar a devolução de um exemplar e aplicar políticas de atraso.",
+                "depends_on_requirements_codes": [
+                    "FR004"
+                ],
+                "apply_business_rules_codes": [
+                    "BR003",
+                    "BR005"
+                ],
+                "priority": "must"
+            },
+            {
+                "code": "FR008",
+                "description": "O sistema deve permitir ao usuário geral visualizar o acervo completo da biblioteca.",
+                "actor_name": "Usuário Geral",
+                "objective": "Fornecer acesso público ao catálogo de obras da biblioteca.",
+                "depends_on_requirements_codes": [
+                    "FR001"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR009",
+                "description": "O sistema deve permitir ao usuário geral visualizar quais exemplares de livros estão disponíveis para empréstimo.",
+                "actor_name": "Usuário Geral",
+                "objective": "Informar ao usuário sobre a disponibilidade atual dos livros.",
+                "depends_on_requirements_codes": [
+                    "FR001",
+                    "FR002"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR010",
+                "description": "O sistema deve permitir ao usuário cadastrado solicitar um empréstimo de um livro.",
+                "actor_name": "Usuário Cadastrado",
+                "objective": "Facilitar o processo de intenção de empréstimo para usuários registrados.",
+                "depends_on_requirements_codes": [
+                    "FR005",
+                    "FR009"
+                ],
+                "apply_business_rules_codes": [
+                    "BR004"
+                ],
+                "priority": "must"
+            }
+        ],
+        "non_functional_requirements": [
+            {
+                "code": "NFR001",
+                "description": "O sistema deve ser intuitivo para o usuário final (usuário geral, usuário cadastrado e bibliotecário) para otimizar a experiência.",
+                "category": "usability",
+                "applies_on_requirements_codes": [],
+                "priority": "should"
+            },
+            {
+                "code": "NFR002",
+                "description": "O sistema deve garantir a aplicação consistente das regras de negócio em todas as operações de empréstimo e devolução.",
+                "category": "reliability",
+                "applies_on_requirements_codes": [
+                    "FR006",
+                    "FR007",
+                    "FR010"
+                ],
+                "priority": "must"
+            }
+        ],
+        "business_rules": [
+            {
+                "code": "BR001",
+                "description": "Livros com 5 exemplares ou menos não podem ser emprestados."
+            },
+            {
+                "code": "BR002",
+                "description": "Para obras com mais de cinco exemplares, um mínimo de três cópias deve sempre permanecer na coleção física da biblioteca."
+            },
+            {
+                "code": "BR003",
+                "description": "A multa por atraso na devolução do livro é de 1 real para cada dia útil de atraso."
+            },
+            {
+                "code": "BR004",
+                "description": "Para realizar um empréstimo, o usuário deve ser cadastrado no sistema."
+            },
+            {
+                "code": "BR005",
+                "description": "A data de devolução efetiva de um empréstimo deve ser preenchida apenas quando o livro for devolvido."
+            }
+        ],
+        "questions": []
+    },
+    "class_models": {
+        "classes": [
+            {
+                "name": "Obra",
+                "stereotype": "kind",
+                "class_attributes": [
+                    {
+                        "name": "titulo",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "ISBN",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "autor",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    }
+                ]
+            },
+            {
+                "name": "Exemplar",
+                "stereotype": "kind",
+                "class_attributes": [
+                    {
+                        "name": "codigoIndividual",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "situacaoAtualEmprestimo",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": [
+                            "Disponivel",
+                            "Emprestado"
+                        ]
+                    },
+                    {
+                        "name": "condicaoLivro",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    }
+                ]
+            },
+            {
+                "name": "Emprestimo",
+                "stereotype": "kind",
+                "class_attributes": [
+                    {
+                        "name": "dataEmprestimo",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "dataDevolucaoEsperada",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "dataDevolucaoEfetiva",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "status",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": [
+                            "Pendente",
+                            "Ativo",
+                            "Concluido"
+                        ]
+                    },
+                    {
+                        "name": "multa",
+                        "attr_type": "float",
+                        "is_multiple": false,
+                        "valid_values": []
+                    }
+                ]
+            },
+            {
+                "name": "Usuario",
+                "stereotype": "kind",
+                "class_attributes": []
+            },
+            {
+                "name": "Usuario Cadastrado",
+                "stereotype": "subkind",
+                "class_attributes": [
+                    {
+                        "name": "nome",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "senha",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "telefone",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "email",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    }
+                ]
+            }
+        ],
+        "associations": [
+            {
+                "src": {
+                    "class_name": "Obra",
+                    "class_min": 3,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Exemplar",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Exemplar",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Usuario Cadastrado",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            }
+        ],
+        "relations": [
+            {
+                "src": {
+                    "class_name": "Obra",
+                    "class_min": 3,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Exemplar",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Exemplar",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Usuario Cadastrado",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            }
+        ],
+        "inheritances": [
+            {
+                "parent_class_name": "Usuario",
+                "child_class_name": "Usuario Cadastrado"
+            }
+        ],
+        "questions": [
+            {
+                "question": "For 'Usuario Cadastrado', is it possible to provide both a 'telefone' and an 'email', or only one of them?"
+            }
+        ]
+    },
+    "usecase_models": {
+        "usecases": [
+            {
+                "name": "Cadastrar Obra",
+                "usecase_events": [
+                    {
+                        "name": "Registrar Nova Obra",
+                        "functional_requirements_codes": [
+                            "FR001"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário informa título, ISBN e autor da obra.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema valida os dados informados.",
+                                "class_name": null,
+                                "next_steps": [
+                                    "S003",
+                                    "S005"
+                                ]
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema cria uma nova Obra com os dados fornecidos.",
+                                "class_name": "Obra",
+                                "next_step": "S004",
+                                "category": "create"
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe mensagem de sucesso.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema exibe mensagem de erro devido a dados inválidos.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Cadastrar Exemplar",
+                "usecase_events": [
+                    {
+                        "name": "Registrar Novo Exemplar",
+                        "functional_requirements_codes": [
+                            "FR002"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário informa o código individual do exemplar e o ISBN da obra a qual ele pertence.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Bibliotecário informa a condição do livro (e.g., 'novo', 'bom', 'desgastado').",
+                                "class_name": null,
+                                "next_step": "S003",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema valida os dados informados, incluindo a existência da Obra.",
+                                "class_name": "Obra",
+                                "next_steps": [
+                                    "S004",
+                                    "S006"
+                                ]
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema cria um novo Exemplar com os dados fornecidos e define a situação atual de empréstimo como 'Disponível'.",
+                                "class_name": "Exemplar",
+                                "next_step": "S005",
+                                "category": "create"
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema exibe mensagem de sucesso.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            },
+                            {
+                                "step_code": "S006",
+                                "description": "Sistema exibe mensagem de erro devido a dados inválidos ou obra inexistente.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Cadastrar Usuário",
+                "usecase_events": [
+                    {
+                        "name": "Registrar Novo Usuário",
+                        "functional_requirements_codes": [
+                            "FR005"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário informa nome, senha e telefone ou email do usuário.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema valida os dados informados (e.g., formato de email/telefone, força da senha).",
+                                "class_name": null,
+                                "next_steps": [
+                                    "S003",
+                                    "S005"
+                                ]
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema cria um novo Usuário com os dados fornecidos.",
+                                "class_name": "Usuário",
+                                "next_step": "S004",
+                                "category": "create"
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe mensagem de sucesso.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema exibe mensagem de erro devido a dados inválidos.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Visualizar Acervo",
+                "usecase_events": [
+                    {
+                        "name": "Consultar Acervo Completo",
+                        "functional_requirements_codes": [
+                            "FR008"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Usuário Geral solicita a visualização do acervo.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema recupera todas as Obras cadastradas.",
+                                "class_name": "Obra",
+                                "next_step": "S003",
+                                "category": "read"
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema exibe a lista completa de Obras (título, ISBN, autor).",
+                                "class_name": null,
+                                "next_step": "S004",
+                                "category": "output"
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe mensagem de sucesso.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            }
+                        ],
+                        "actor_name": [
+                            "Usuário Geral"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Visualizar Livros Disponíveis",
+                "usecase_events": [
+                    {
+                        "name": "Consultar Livros Disponíveis",
+                        "functional_requirements_codes": [
+                            "FR009"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Usuário Geral solicita a visualização de livros disponíveis.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema recupera Obras e seus Exemplares associados.",
+                                "class_name": "Obra",
+                                "next_step": "S003",
+                                "category": "read"
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema filtra os Exemplares que estão com situação 'Disponível'.",
+                                "class_name": "Exemplar",
+                                "next_step": "S004",
+                                "category": "read"
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe a lista de Obras com Exemplares disponíveis.",
+                                "class_name": null,
+                                "next_step": "S005",
+                                "category": "output"
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema exibe mensagem de sucesso.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            }
+                        ],
+                        "actor_name": [
+                            "Usuário Geral"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Solicitar Empréstimo",
+                "usecase_events": [
+                    {
+                        "name": "Solicitar Empréstimo de Livro",
+                        "functional_requirements_codes": [
+                            "FR010"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Usuário Cadastrado seleciona uma Obra para empréstimo.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema verifica se o Usuário está autenticado e cadastrado (BR004).",
+                                "class_name": "Usuário",
+                                "next_steps": [
+                                    "S003",
+                                    "S007"
+                                ]
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema verifica a disponibilidade da Obra para empréstimo (BR001, BR002).",
+                                "class_name": "Exemplar",
+                                "next_steps": [
+                                    "S004",
+                                    "S008"
+                                ]
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema cria uma solicitação de Empréstimo com status 'Pendente' para a Obra e o Usuário.",
+                                "class_name": "Empréstimo",
+                                "next_step": "S005",
+                                "category": "create"
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema exibe mensagem de sucesso informando que a solicitação foi registrada e aguarda efetivação.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            },
+                            {
+                                "step_code": "S007",
+                                "description": "Sistema exibe mensagem de erro informando que o usuário não está cadastrado ou autenticado.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            },
+                            {
+                                "step_code": "S008",
+                                "description": "Sistema exibe mensagem de erro informando que o livro não pode ser emprestado devido às regras da biblioteca.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            }
+                        ],
+                        "actor_name": [
+                            "Usuário Cadastrado"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Efetivar Empréstimo",
+                "usecase_events": [
+                    {
+                        "name": "Efetivar Empréstimo Solicitado",
+                        "functional_requirements_codes": [
+                            "FR003",
+                            "FR006"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário acessa a lista de solicitações de empréstimo pendentes.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Bibliotecário seleciona uma solicitação de empréstimo e o Exemplar físico a ser emprestado.",
+                                "class_name": null,
+                                "next_step": "S003",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema verifica se o Usuário da solicitação está cadastrado (BR004).",
+                                "class_name": "Usuário",
+                                "next_steps": [
+                                    "S004",
+                                    "S011"
+                                ]
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema verifica se a Obra do exemplar selecionado tem exemplares disponíveis para empréstimo (BR001, BR002).",
+                                "class_name": "Exemplar",
+                                "next_steps": [
+                                    "S005",
+                                    "S012"
+                                ]
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema define a data de empréstimo como a data atual para o Empréstimo.",
+                                "class_name": "Empréstimo",
+                                "next_step": "S006",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S006",
+                                "description": "Sistema calcula e define a data de devolução esperada para o Empréstimo.",
+                                "class_name": "Empréstimo",
+                                "next_step": "S007",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S007",
+                                "description": "Sistema associa o Exemplar ao Empréstimo.",
+                                "class_name": "Empréstimo",
+                                "next_step": "S008",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S008",
+                                "description": "Sistema atualiza a situação do Exemplar para 'Emprestado'.",
+                                "class_name": "Exemplar",
+                                "next_step": "S009",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S009",
+                                "description": "Sistema atualiza o status do Empréstimo para 'Ativo'.",
+                                "class_name": "Empréstimo",
+                                "next_step": "S010",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S010",
+                                "description": "Sistema exibe mensagem de sucesso da efetivação do empréstimo.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            },
+                            {
+                                "step_code": "S011",
+                                "description": "Sistema exibe mensagem de erro informando que o usuário não está cadastrado.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            },
+                            {
+                                "step_code": "S012",
+                                "description": "Sistema exibe mensagem de erro informando que o exemplar não está disponível ou não pode ser emprestado.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Registrar Devolução",
+                "usecase_events": [
+                    {
+                        "name": "Registrar Devolução de Exemplar",
+                        "functional_requirements_codes": [
+                            "FR004",
+                            "FR007"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário informa o código do exemplar devolvido.",
+                                "class_name": null,
+                                "next_step": "S002",
+                                "category": "input"
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema identifica o Empréstimo ativo associado ao exemplar.",
+                                "class_name": "Empréstimo",
+                                "next_steps": [
+                                    "S003",
+                                    "S009"
+                                ]
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema verifica se o empréstimo existe e está ativo.",
+                                "class_name": "Empréstimo",
+                                "next_steps": [
+                                    "S004",
+                                    "S009"
+                                ]
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema define a data de devolução efetiva como a data atual (BR005).",
+                                "class_name": "Empréstimo",
+                                "next_step": "S005",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema calcula a multa por atraso, se houver, com base na data de devolução esperada e efetiva (BR003).",
+                                "class_name": "Empréstimo",
+                                "next_step": "S006",
+                                "category": "validation"
+                            },
+                            {
+                                "step_code": "S006",
+                                "description": "Sistema atualiza a situação do Exemplar para 'Disponível'.",
+                                "class_name": "Exemplar",
+                                "next_step": "S007",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S007",
+                                "description": "Sistema atualiza o status do Empréstimo para 'Concluído'.",
+                                "class_name": "Empréstimo",
+                                "next_step": "S008",
+                                "category": "update"
+                            },
+                            {
+                                "step_code": "S008",
+                                "description": "Sistema exibe o valor da multa, se aplicável, e mensagem de sucesso da devolução.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "success"
+                            },
+                            {
+                                "step_code": "S009",
+                                "description": "Sistema exibe mensagem de erro informando que o exemplar não possui empréstimo ativo ou não foi encontrado.",
+                                "class_name": null,
+                                "next_step": null,
+                                "category": "failure"
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
+                    }
+                ]
+            }
+        ],
+        "questions": []
+    },
+    "actors": [
+        {
+            "name": "Bibliotecário",
+            "description": "Responsável pelo gerenciamento administrativo do sistema, incluindo cadastro de obras, exemplares, usuários e todas as operações de empréstimo e devolução."
+        },
+        {
+            "name": "Usuário Geral",
+            "description": "Usuário que pode acessar informações básicas do acervo da biblioteca sem necessidade de cadastro."
+        },
+        {
+            "name": "Usuário Cadastrado",
+            "description": "Usuário que, após cadastro pelo bibliotecário, pode solicitar empréstimos de livros."
+        }
+    ]
+}

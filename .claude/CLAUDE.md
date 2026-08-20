@@ -61,6 +61,8 @@ Backend AI platform that uses a **Neo4j knowledge graph** for software engineeri
 │       │   └── SKILL.md
 │       ├── graph-audit/            # Post-insertion ontology audit
 │       │   └── SKILL.md
+│       ├── graph-remediation/      # LLM-driven Cypher fix planning + safe execution
+│       │   └── SKILL.md
 │       └── langgraph-agent-workflow/ # LangGraph StateGraph patterns
 │           └── SKILL.md
 │
@@ -101,6 +103,12 @@ Backend AI platform that uses a **Neo4j knowledge graph** for software engineeri
 │   │   ├── ingestion_repo.py       # 20+ Cypher merge/link methods for REX → Neo4j
 │   │   ├── ontology_repo.py        # Schema visualization, LLM excerpt generation
 │   │   └── migrations/__init__.py  # Constraints + PrimitiveType seed nodes
+│   │
+│   ├── remediation/
+│   │   ├── validator.py            # Cypher statement parser and ontology gate
+│   │   ├── planner.py              # LLM prompt builder and response parser
+│   │   ├── executor.py             # Dry-run and execute modes
+│   │   └── pipeline.py             # Pipeline stages composing the remediation flow
 │   │
 │   ├── schemas/
 │   │   ├── ingestion.py            # RexPayload, ClassSchema, AssociationSchema, etc.
@@ -250,6 +258,7 @@ ctx = await pipeline.run(PipelineContext(payload=data))
 | `.claude/skills/pipeline-abstraction/` | `Stage`/`Pipeline` composable orchestration pattern |
 | `.claude/skills/architecture-review/` | Ontology validation + LLM architecture review endpoint |
 | `.claude/skills/graph-audit/` | Post-insertion graph audit against ontology registry |
+| `.claude/skills/graph-remediation/` | LLM-generated fix plan, Cypher validation gate, safe execution |
 | `.claude/skills/langgraph-agent-workflow/` | LangGraph StateGraph typed state, nodes, conditional edges |
 
 ### 5.3 Implementation Sequence

@@ -118,10 +118,28 @@ class IngestionRepository(BaseRepository):
             {"identifier": identifier, "name": name},
         )
 
-    async def merge_step(self, description: str) -> None:
+    async def merge_event_step(
+        self,
+        step_code: str,
+        description: str,
+        category: str | None,
+        class_name: str | None,
+        next_step: str | None,
+    ) -> None:
         await self.run_query(
-            "MERGE (s:Step {description: $description})",
-            {"description": description},
+            "MERGE (s:Step {step_code: $step_code, description: $description}) "
+            "ON CREATE SET s.category = $category, s.class_name = $class_name, "
+            "s.next_step = $next_step "
+            "ON MATCH SET s.category = coalesce(s.category, $category), "
+            "s.class_name = coalesce(s.class_name, $class_name), "
+            "s.next_step = coalesce(s.next_step, $next_step)",
+            {
+                "step_code": step_code,
+                "description": description,
+                "category": category,
+                "class_name": class_name,
+                "next_step": next_step,
+            },
         )
 
     async def link_use_case_to_event(self, uc_identifier: str, event_identifier: str) -> None:
@@ -140,10 +158,12 @@ class IngestionRepository(BaseRepository):
             {"actor_id": actor_identifier, "event_id": event_identifier},
         )
 
-    async def link_event_to_step(self, event_identifier: str, step_description: str) -> None:
+    async def link_event_to_step(
+        self, event_identifier: str, step_code: str, description: str
+    ) -> None:
         await self.run_query(
             "MATCH (e:Event {identifier: $event_id}) "
-            "MATCH (s:Step {description: $step_desc}) "
+            "MATCH (s:Step {step_code: $step_code, description: $step_desc}) "
             "MERGE (e)-[:HAS_STEP {minCardinality: 1, maxCardinality: '*'}]->(s)",
-            {"event_id": event_identifier, "step_desc": step_description},
+            {"event_id": event_identifier, "step_code": step_code, "step_desc": description},
         )

@@ -7,11 +7,12 @@ Follows the ordered execution steps defined in
 from __future__ import annotations
 
 import logging
+from typing import Any
 from uuid import uuid4
 
 from app.ontology.validator import OntologyValidator, validate_label
 from app.repositories.ingestion_repo import IngestionRepository
-from app.schemas.ingestion import RexPayload
+from app.schemas.ingestion import EventStepSchema, RexPayload
 
 logger = logging.getLogger(__name__)
 
@@ -21,10 +22,19 @@ STEREOTYPE_TO_LABEL: dict[str, str] = {
     "mask": "ClassMask",
     "primitive": "PrimitiveType",
     "relation": "Relation",
+    "kind": "Class",
+    "subkind": "Class",
 }
 
-_PRIMITIVE_TYPES = {"String", "Integer", "Boolean", "Double"}
-_PRIMITIVE_LOWER = {t.lower() for t in _PRIMITIVE_TYPES}
+# Lowercase attr_type → canonical seeded PrimitiveType name (case-insensitive).
+_PRIMITIVE_CANONICAL: dict[str, str] = {
+    "string": "String",
+    "integer": "Integer",
+    "boolean": "Boolean",
+    "double": "Double",
+    "float": "Double",
+}
+_PRIMITIVE_LOWER = frozenset(_PRIMITIVE_CANONICAL)
 
 
 class IngestionService:
@@ -39,9 +49,9 @@ class IngestionService:
             self._repo = IngestionRepository()
         return self._repo
 
-    async def ingest(self, payload: RexPayload, mode: str = "async") -> dict:
+    async def ingest(self, payload: RexPayload, mode: str = "async") -> dict[str, object]:
         job_id = str(uuid4())
-        report: dict = {
+        report: dict[str, Any] = {
             "job_id": job_id,
             "status": "completed",
             "nodes_created": {},
@@ -62,9 +72,11 @@ class IngestionService:
                 report["status"] = "failed"
                 return report
 
+            report["warnings"].extend(self._collect_step_warnings(payload))
+
             # Step 2-3: MERGE all Class / Enum / ClassMask / PrimitiveType nodes
             for cls in payload.class_models.classes:
-                label = STEREOTYPE_TO_LABEL.get(cls.stereotype, "Class")
+                label = STEREOTYPE_TO_LABEL[cls.stereotype]
                 if label == "Class":
                     await repo.merge_class_node(cls.name)
                 elif label == "Enum":
@@ -75,9 +87,9 @@ class IngestionService:
                     await repo.merge_primitive_type_node(cls.name)
                 nodes_created[label] = nodes_created.get(label, 0) + 1
 
-            # Step 4: MERGE INHERITS edges
+            # Step 4: MERGE INHERITS edges (stereotype-derived + inheritances[])
             for cls in payload.class_models.classes:
-                label = STEREOTYPE_TO_LABEL.get(cls.stereotype, "Class")
+                label = STEREOTYPE_TO_LABEL[cls.stereotype]
                 if label == "Enum":
                     await repo.merge_inherits(cls.name, "Enum", "Type")
                     rels_created["INHERITS"] = rels_created.get("INHERITS", 0) + 1
@@ -88,15 +100,21 @@ class IngestionService:
                     await repo.merge_inherits(cls.name, "PrimitiveType", "Type")
                     rels_created["INHERITS"] = rels_created.get("INHERITS", 0) + 1
 
+            for inh in payload.class_models.inheritances:
+                await repo.merge_inherits(
+                    inh.child_class_name, "Class", "Class", inh.parent_class_name
+                )
+                rels_created["INHERITS"] = rels_created.get("INHERITS", 0) + 1
+
             # Step 5-6: MERGE ClassAttribute + BELONGS_TO + VALUED_BY
             for cls in payload.class_models.classes:
-                label = STEREOTYPE_TO_LABEL.get(cls.stereotype, "Class")
+                label = STEREOTYPE_TO_LABEL[cls.stereotype]
                 for attr in cls.class_attributes:
                     await repo.merge_class_attribute(attr.name, cls.name, label)
                     rels_created["BELONGS_TO"] = rels_created.get("BELONGS_TO", 0) + 1
                     type_label = await self._resolve_type_label(attr.attr_type, payload)
                     if type_label:
-                        canonical_type = attr.attr_type.capitalize()
+                        canonical_type = self._canonical_type_name(attr.attr_type)
                         await repo.merge_valued_by(attr.name, canonical_type, type_label)
                         rels_created["VALUED_BY"] = rels_created.get("VALUED_BY", 0) + 1
                     nodes_created["ClassAttribute"] = nodes_created.get("ClassAttribute", 0) + 1
@@ -111,40 +129,43 @@ class IngestionService:
                 rels_created["HAS_REFERENCE"] = rels_created.get("HAS_REFERENCE", 0) + 2
                 rels_created["REFERS_TO"] = rels_created.get("REFERS_TO", 0) + 2
 
-            # Step 8: MERGE UseCase nodes
+            # Step 8: MERGE UseCase nodes (identifier = usecase name)
             for uc in payload.usecase_models.usecases:
-                await repo.merge_use_case(str(uc.id), uc.name)
+                await repo.merge_use_case(uc.name, uc.name)
                 nodes_created["UseCase"] = nodes_created.get("UseCase", 0) + 1
 
-            # Step 9: MERGE Actor nodes (deduplicated by actor.id)
-            seen_actor_ids: set[str] = set()
-            for uc in payload.usecase_models.usecases:
-                for event in uc.usecase_events:
-                    actor = event.actor
-                    aid = str(actor.id)
-                    if aid not in seen_actor_ids:
-                        await repo.merge_actor(aid, actor.name, actor.description)
-                        nodes_created["Actor"] = nodes_created.get("Actor", 0) + 1
-                        seen_actor_ids.add(aid)
+            # Step 9: MERGE Actor nodes from root actors[] (deduplicated by name)
+            for actor in payload.actors:
+                await repo.merge_actor(actor.name, actor.name, actor.description)
+                nodes_created["Actor"] = nodes_created.get("Actor", 0) + 1
 
             # Step 10-11: MERGE Event + Step + edges
             for uc in payload.usecase_models.usecases:
                 for event in uc.usecase_events:
-                    eid = str(event.id)
+                    eid = f"{uc.name}:{event.name}"
                     await repo.merge_event(eid, event.name)
                     nodes_created["Event"] = nodes_created.get("Event", 0) + 1
 
-                    await repo.link_use_case_to_event(str(uc.id), eid)
+                    await repo.link_use_case_to_event(uc.name, eid)
                     rels_created["HAS_EVENT"] = rels_created.get("HAS_EVENT", 0) + 1
 
-                    await repo.link_actor_to_event(str(event.actor.id), eid)
-                    rels_created["TRIGGERS"] = rels_created.get("TRIGGERS", 0) + 1
+                    for actor_name in event.actor_name:
+                        await repo.link_actor_to_event(actor_name, eid)
+                        rels_created["TRIGGERS"] = rels_created.get("TRIGGERS", 0) + 1
 
-                    await repo.merge_step(event.description)
-                    nodes_created["Step"] = nodes_created.get("Step", 0) + 1
+                    for step in event.event_steps:
+                        next_step_val = self._next_step_value(step)
+                        await repo.merge_event_step(
+                            step.step_code,
+                            step.description,
+                            step.category,
+                            step.class_name,
+                            next_step_val,
+                        )
+                        nodes_created["Step"] = nodes_created.get("Step", 0) + 1
 
-                    await repo.link_event_to_step(eid, event.description)
-                    rels_created["HAS_STEP"] = rels_created.get("HAS_STEP", 0) + 1
+                        await repo.link_event_to_step(eid, step.step_code, step.description)
+                        rels_created["HAS_STEP"] = rels_created.get("HAS_STEP", 0) + 1
 
             report["nodes_created"] = nodes_created
             report["relationships_created"] = rels_created
@@ -161,10 +182,10 @@ class IngestionService:
 
         return report
 
-    def _validate_against_ontology(self, payload: RexPayload) -> list[dict]:
+    def _validate_against_ontology(self, payload: RexPayload) -> list[dict[str, str]]:
         """Validate all nodes and relationships in the payload against ontology."""
-        violations: list[dict] = []
-        seen_labels: set[str] = set()
+        violations: list[dict[str, str]] = []
+        declared = {c.name for c in payload.class_models.classes}
 
         for cls in payload.class_models.classes:
             label = STEREOTYPE_TO_LABEL.get(cls.stereotype)
@@ -177,7 +198,6 @@ class IngestionService:
                     }
                 )
                 continue
-            seen_labels.add(label)
             vs = validate_label(label)
             for v in vs:
                 violations.append(
@@ -188,29 +208,76 @@ class IngestionService:
                     }
                 )
             for attr in cls.class_attributes:
-                if attr.attr_type.lower() not in _PRIMITIVE_LOWER and attr.attr_type not in {
-                    c.name for c in payload.class_models.classes
-                }:
+                if (
+                    attr.attr_type.lower() not in _PRIMITIVE_LOWER
+                    and attr.attr_type not in declared
+                ):
                     violations.append(
                         {
                             "code": "INVALID_PROPERTY",
-                            "source_path": f"class_models.classes[{cls.name}].class_attributes[{attr.name}].attr_type",
-                            "detail": f"attr_type '{attr.attr_type}' does not reference a declared class or primitive type",
+                            "source_path": (
+                                f"class_models.classes[{cls.name}].class_attributes"
+                                f"[{attr.name}].attr_type"
+                            ),
+                            "detail": (
+                                f"attr_type '{attr.attr_type}' does not reference "
+                                "a declared class or primitive type"
+                            ),
                         }
                     )
 
         for assoc in payload.class_models.associations:
             for ref_name in (assoc.src.class_name, assoc.tgt.class_name):
-                if ref_name not in {c.name for c in payload.class_models.classes}:
+                if ref_name not in declared:
                     violations.append(
                         {
                             "code": "UNKNOWN_LABEL",
-                            "source_path": f"class_models.associations[{assoc.src.class_name}->{assoc.tgt.class_name}]",
+                            "source_path": (
+                                f"class_models.associations[{assoc.src.class_name}"
+                                f"->{assoc.tgt.class_name}]"
+                            ),
                             "detail": f"Association references undeclared class '{ref_name}'",
                         }
                     )
 
+        for inh in payload.class_models.inheritances:
+            for ref_name in (inh.parent_class_name, inh.child_class_name):
+                if ref_name not in declared:
+                    violations.append(
+                        {
+                            "code": "UNKNOWN_LABEL",
+                            "source_path": (
+                                f"class_models.inheritances[{inh.child_class_name}"
+                                f"->{inh.parent_class_name}]"
+                            ),
+                            "detail": f"Inheritance references undeclared class '{ref_name}'",
+                        }
+                    )
+
         return violations
+
+    def _collect_step_warnings(self, payload: RexPayload) -> list[dict[str, str]]:
+        """Warn when an event step references a class not declared in class_models."""
+        warnings: list[dict[str, str]] = []
+        declared = {c.name for c in payload.class_models.classes}
+        for uc in payload.usecase_models.usecases:
+            for event in uc.usecase_events:
+                for step in event.event_steps:
+                    if step.class_name and step.class_name not in declared:
+                        warnings.append(
+                            {
+                                "code": "UNDECLARED_STEP_CLASS",
+                                "source_path": (
+                                    f"usecase_models.usecases[{uc.name}].usecase_events"
+                                    f"[{event.name}].event_steps[{step.step_code}].class_name"
+                                ),
+                                "detail": (
+                                    f"Step '{step.step_code}' references undeclared class "
+                                    f"'{step.class_name}'; stored as informational metadata"
+                                ),
+                            }
+                        )
+        return warnings
 
     async def _resolve_type_label(self, attr_type: str, payload: RexPayload) -> str | None:
         """Resolve an attr_type to a Neo4j label."""
@@ -222,4 +289,16 @@ class IngestionService:
                 if label == "Enum":
                     return "Enum"
                 return "Class"
+        return None
+
+    def _canonical_type_name(self, attr_type: str) -> str:
+        """Normalize a primitive attr_type to its canonical seeded name."""
+        return _PRIMITIVE_CANONICAL.get(attr_type.lower(), attr_type)
+
+    def _next_step_value(self, step: EventStepSchema) -> str | None:
+        """Resolve next_step: single value, or branching next_steps joined by comma."""
+        if step.next_step is not None:
+            return step.next_step
+        if step.next_steps:
+            return ",".join(step.next_steps)
         return None

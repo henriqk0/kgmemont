@@ -60,9 +60,22 @@ def test_ingest_rex_async(sample_rex_payload):
     assert data["status"] == "queued"
 
 
+def test_ingest_rex_sync_new_pattern(sample_rex_payload_v2):
+    response = client.post(
+        "/api/v1/ingest/rex?mode=sync",
+        json=sample_rex_payload_v2,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "completed"
+    assert data["violations"] == []
+
+
 def test_audit_endpoint():
     with (
-        patch("app.api.v1.routes.audit.OntologyAuditor.audit_all", new_callable=AsyncMock) as mock_audit,
+        patch(
+            "app.api.v1.routes.audit.OntologyAuditor.audit_all", new_callable=AsyncMock
+        ) as mock_audit,
         patch("app.repositories.base.get_driver"),
     ):
         mock_audit.return_value = []

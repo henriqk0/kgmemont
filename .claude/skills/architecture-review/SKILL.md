@@ -60,12 +60,19 @@ POST /api/v1/review/
 
 | Check | Code | Source |
 |---|---|---|
-| Stereotype → label mapping exists | `UNKNOWN_LABEL` | `STEREOTYPE_TO_LABEL` map |
+| Stereotype → label mapping exists | `UNKNOWN_LABEL` | `STEREOTYPE_TO_LABEL` map (incl. `kind`/`subkind` → `Class`) |
 | Label is not abstract | `ABSTRACT_INSTANTIATION` | `registry.ABSTRACT_LABELS` |
 | `attr_type` is primitive or declared class | `INVALID_PROPERTY` | `_PRIMITIVE_LOWER` + class names |
-| Association references declared classes | `UNKNOWN_LABEL` | Payload class names |
+| Association/inheritance references declared classes | `UNKNOWN_LABEL` | Payload class names |
+| Event `actor_name` references declared root actors | `UNKNOWN_LABEL` | Payload `actors` array |
 
-Primitive types are case-insensitive: `"string"` → `"String"`, `"integer"` → `"Integer"`, etc.
+Primitive types are case-insensitive: `"string"` → `"String"`, `"integer"` → `"Integer"`,
+`"float"`/`"double"` → `"Double"`, etc.
+
+> **Non-graph sections:** `narrative_models`, `requirement_models` (FR/NFR/BR), and all
+> `questions` arrays are validated by the ingestion schema but are **not persisted** to the
+> graph. A step's `class_name` is informational — a mismatch against declared classes is
+> logged as a warning, never a violation.
 
 ## 5. LLM Prompt
 

@@ -26,7 +26,7 @@ Below is the strict list of allowed node labels (Classes) and their respective p
 | UseCase                 | identifier: String, name: String                      |
 | Actor                   | identifier: String, name: String, description: String |
 | Event                   | identifier: String, name: String                      |
-| Step                    | description: String                                   |
+| Step                    | description: String, step_code: String, category: String, class_name: String, next_step: String |
 | Action                  | _(none)_                                              |
 | Decision                | _(none)_                                              |
 | GenerateGraphic         | _(none)_                                              |
@@ -66,6 +66,10 @@ The meta-model utilizes an inheritance pattern. In the Neo4j graph implementatio
 | ReadWithTextualFilter   | ReadWithFilter          |
 | GraphicClassTargetGroup | GraphicClassTarget      |
 
+> **Domain inheritance:** The `INHERITS` relationship is also permitted between two
+> `Class` nodes (`(child:Class)-[:INHERITS]->(parent:Class)`) to model domain-level
+> kind/subkind hierarchies declared via `rex.class_models.inheritances`.
+
 > **Enforcement Rule:** Every `[:INHERITS]` edge must flow strictly from child to parent as listed above. Reverse or lateral inheritance edges are schema violations. Abstract classes (e.g., `Type`) must never appear as the source (`child`) of an `[:INHERITS]` edge.
 
 ---
@@ -91,8 +95,24 @@ These are the strict edge types (Relationships) allowed between specific node la
 | ReadWithFilter          | USES_MASK         | ClassMask              | 0   | \*  |
 | GenerateGraphic         | HAS_TARGET        | GraphicClassTarget     | 1   | \*  |
 | GraphicClassTarget      | TARGETS_CLASS     | Class                  | 1   | 1   |
+| Class                   | INHERITS          | Class                  | 0   | \*  |
 
 > **Enforcement Rule:** Only the relationship types listed in this table are permitted between their specified source and target node labels. Relationship directionality is fixed and must not be reversed. Cardinality lower bounds of `1` are mandatory — the LangGraph agent must verify that at least one such edge exists after any creation operation involving the source node.
+
+---
+
+### 4. Non-Graph Metadata
+
+The following `rex` payload sections are recognized input metadata and are **never**
+persisted to the Neo4j graph:
+
+- `narrative_models` (domain narrative)
+- `requirement_models` (functional requirements, non-functional requirements, business rules)
+- All `questions` arrays
+
+They are validated by the ingestion schema but carry no node labels, properties, or
+relationship types in this meta-model. A non-functional requirement with an empty
+`applies_on_requirements_codes` array applies to the **entire system**.
 
 ---
 
@@ -157,7 +177,7 @@ When performing an architecture review, LangGraph agents must parse the incoming
 | Field          | Value                                                                            |
 | -------------- | -------------------------------------------------------------------------------- |
 | Skill path     | `.claude/skills/ontological-meta-model/SKILL.md`                                 |
-| Schema version | `1.0.0`                                                                          |
+| Schema version | `1.1.0`                                                                          |
 | Target systems | Neo4j (graph store), LangGraph (agent orchestration), OpenRouter (LLM inference) |
 | Maintained by  | Knowledge Graph Engineering Team                                                 |
-| Last reviewed  | 2026-06-15                                                                       |
+| Last reviewed  | 2026-08-17                                                                       |

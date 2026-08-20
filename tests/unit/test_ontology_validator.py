@@ -66,6 +66,15 @@ class TestPropertyValidation:
         violations = validate_property("UseCase", "identifier", 12345)
         assert violations == []
 
+    def test_step_new_properties_pass(self):
+        for prop in ("step_code", "category", "class_name", "next_step"):
+            violations = validate_property("Step", prop, "x")
+            assert violations == [], f"property {prop} should be valid on Step"
+
+    def test_class_inherits_class_passes(self):
+        violations = validate_inheritance("Class", "Class")
+        assert violations == []
+
 
 class TestInheritanceValidation:
     def test_valid_inheritance_passes(self):
@@ -111,6 +120,10 @@ class TestRelationshipValidation:
     def test_direction_reversed_returns_direction_violation(self):
         violations = validate_relationship("BELONGS_TO", "Class", "ClassAttribute")
         assert any(v.code == "DIRECTION_VIOLATION" for v in violations)
+
+    def test_class_inherits_class_relationship_passes(self):
+        violations = validate_relationship("INHERITS", "Class", "Class")
+        assert violations == []
 
 
 class TestCardinalityValidation:
