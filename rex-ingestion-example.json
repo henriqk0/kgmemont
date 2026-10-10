@@ -1,10 +1,155 @@
 {
+    "narrative_models": {
+        "domain_narrative": {
+            "narrative": "O sistema proposto atua no domínio de gerenciamento de bibliotecas, com o objetivo principal de otimizar as operações diárias relacionadas à gestão de seu acervo literário, usuários e o processo de empréstimos. Ele busca digitalizar e centralizar as informações, garantindo um controle eficiente sobre os recursos da biblioteca e a experiência dos seus frequentadores, ao mesmo tempo em que assegura a disponibilidade e o bom uso dos materiais. Neste contexto, o sistema atenderá a dois perfis principais de usuários. O primeiro é o Usuário comum da biblioteca, que pode ser qualquer pessoa interessada em consultar o acervo. Esse usuário terá a capacidade de visualizar todos os livros disponíveis na biblioteca, bem como identificar quais deles estão prontos para serem emprestados. É importante ressaltar que cada Usuário poderá ter apenas um livro emprestado por vez e será sujeito a multas caso não devolva o item dentro do prazo estipulado. O segundo perfil é o Bibliotecário, um profissional responsável pela administração da biblioteca. O Bibliotecário detém a permissão exclusiva para realizar empréstimos de livros e possui funcionalidades de consulta mais abrangentes, permitindo-lhe verificar detalhes sobre livros e seus exemplares individualmente, além de monitorar o histórico de empréstimos de cada usuário, sejam eles ativos ou já finalizados. Para suportar essas interações, o sistema oferecerá diversas funcionalidades. Ele será capaz de gerenciar o catálogo completo de livros, os registros dos usuários e todos os empréstimos realizados. Os usuários poderão facilmente navegar pelo acervo e verificar a disponibilidade dos livros. O Bibliotecário, por sua vez, poderá efetuar os empréstimos, com o sistema garantindo que cada usuário só possa ter um livro emprestado por vez. Uma funcionalidade importante de controle de estoque assegurará que a biblioteca mantenha um mínimo de três exemplares de cada título, exceto para aqueles que já possuem menos de três. Além disso, o Bibliotecário terá acesso a ferramentas de consulta detalhadas para buscar informações sobre livros e seus exemplares individualmente, bem como sobre os usuários e seus respectivos históricos de empréstimos. Finalmente, o sistema também será responsável por aplicar multas automaticamente aos usuários que não devolverem os livros dentro do prazo estipulado."
+        },
+        "questions": []
+    },
+    "requirement_models": {
+        "functional_requirements": [
+            {
+                "code": "FR001",
+                "description": "O Usuário deve ser capaz de visualizar todo o acervo de livros disponível na biblioteca.",
+                "actor_name": "Usuário",
+                "objective": "Permitir ao usuário consultar o catálogo completo de livros da biblioteca.",
+                "depends_on_requirements_codes": [],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR002",
+                "description": "O Usuário deve ser capaz de verificar quais livros estão disponíveis para empréstimos.",
+                "actor_name": "Usuário",
+                "objective": "Informar ao usuário quais livros podem ser emprestados no momento.",
+                "depends_on_requirements_codes": [
+                    "FR001"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR003",
+                "description": "O Bibliotecário deve ser capaz de registrar um empréstimo de livro para um usuário.",
+                "actor_name": "Bibliotecário",
+                "objective": "Formalizar a retirada de um livro por um usuário, controlando o processo de empréstimo.",
+                "depends_on_requirements_codes": [
+                    "FR009",
+                    "FR008"
+                ],
+                "apply_business_rules_codes": [
+                    "BR001"
+                ],
+                "priority": "must"
+            },
+            {
+                "code": "FR004",
+                "description": "O Bibliotecário deve ser capaz de consultar livros e seus exemplares individualmente.",
+                "actor_name": "Bibliotecário",
+                "objective": "Fornecer ao bibliotecário detalhes específicos sobre cada livro e suas cópias.",
+                "depends_on_requirements_codes": [
+                    "FR008"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR005",
+                "description": "O Bibliotecário deve ser capaz de consultar usuários individualmente.",
+                "actor_name": "Bibliotecário",
+                "objective": "Permitir ao bibliotecário acessar informações detalhadas sobre cada usuário.",
+                "depends_on_requirements_codes": [
+                    "FR009"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR006",
+                "description": "O Bibliotecário deve ser capaz de consultar o histórico de empréstimos de um usuário, sejam eles ativos ou passados.",
+                "actor_name": "Bibliotecário",
+                "objective": "Oferecer ao bibliotecário uma visão completa das transações de empréstimo de um usuário.",
+                "depends_on_requirements_codes": [
+                    "FR005",
+                    "FR010"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR007",
+                "description": "O sistema deve aplicar multas automaticamente aos usuários que não devolverem os livros dentro do prazo estipulado.",
+                "actor_name": "Sistema",
+                "objective": "Garantir a aplicação das políticas de multa da biblioteca de forma consistente.",
+                "depends_on_requirements_codes": [
+                    "FR010"
+                ],
+                "apply_business_rules_codes": [
+                    "BR003"
+                ],
+                "priority": "must"
+            },
+            {
+                "code": "FR008",
+                "description": "O sistema deve gerenciar o catálogo completo de livros, incluindo adição, remoção e atualização de informações de títulos e exemplares.",
+                "actor_name": "Sistema",
+                "objective": "Manter um registro atualizado e organizado de todos os livros disponíveis na biblioteca.",
+                "depends_on_requirements_codes": [],
+                "apply_business_rules_codes": [
+                    "BR002"
+                ],
+                "priority": "must"
+            },
+            {
+                "code": "FR009",
+                "description": "O sistema deve gerenciar os registros dos usuários, incluindo cadastro, atualização e remoção de dados.",
+                "actor_name": "Sistema",
+                "objective": "Manter um registro atualizado e preciso de todos os usuários da biblioteca.",
+                "depends_on_requirements_codes": [],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            },
+            {
+                "code": "FR010",
+                "description": "O sistema deve gerenciar todos os empréstimos realizados, desde o registro até a devolução.",
+                "actor_name": "Sistema",
+                "objective": "Manter um controle eficiente sobre o status de todos os livros emprestados e seus prazos.",
+                "depends_on_requirements_codes": [
+                    "FR008",
+                    "FR009"
+                ],
+                "apply_business_rules_codes": [],
+                "priority": "must"
+            }
+        ],
+        "non_functional_requirements": [],
+        "business_rules": [
+            {
+                "code": "BR001",
+                "description": "Um usuário pode pegar apenas um livro emprestado por vez."
+            },
+            {
+                "code": "BR002",
+                "description": "A biblioteca deve ter, ao menos, 3 exemplares de todos os livros a todo momento, exceto pelos livros que a biblioteca possui menos de 3 exemplares."
+            },
+            {
+                "code": "BR003",
+                "description": "Caso um livro emprestado não seja devolvido dentro da data limite, o usuário que emprestou o livro deve pagar uma multa."
+            }
+        ],
+        "questions": []
+    },
     "class_models": {
         "classes": [
             {
                 "name": "Livro",
-                "stereotype": "entity",
+                "stereotype": "Entity",
                 "class_attributes": [
+                    {
+                        "name": "id",
+                        "attr_type": "integer",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
                     {
                         "name": "titulo",
                         "attr_type": "string",
@@ -18,31 +163,13 @@
                         "valid_values": []
                     },
                     {
-                        "name": "editora",
-                        "attr_type": "string",
-                        "is_multiple": false,
-                        "valid_values": []
-                    },
-                    {
-                        "name": "edicao",
-                        "attr_type": "string",
-                        "is_multiple": false,
-                        "valid_values": []
-                    },
-                    {
                         "name": "isbn",
                         "attr_type": "string",
                         "is_multiple": false,
                         "valid_values": []
                     },
                     {
-                        "name": "categoria",
-                        "attr_type": "string",
-                        "is_multiple": false,
-                        "valid_values": []
-                    },
-                    {
-                        "name": "ano_publicacao",
+                        "name": "anoPublicacao",
                         "attr_type": "integer",
                         "is_multiple": false,
                         "valid_values": []
@@ -51,53 +178,70 @@
             },
             {
                 "name": "Exemplar",
-                "stereotype": "entity",
+                "stereotype": "Entity",
                 "class_attributes": [
                     {
-                        "name": "codigo_patrimonio",
-                        "attr_type": "string",
+                        "name": "id",
+                        "attr_type": "integer",
                         "is_multiple": false,
                         "valid_values": []
                     },
                     {
-                        "name": "estado_conservacao",
+                        "name": "status",
                         "attr_type": "string",
                         "is_multiple": false,
                         "valid_values": [
-                            "novo",
-                            "bom",
-                            "regular",
-                            "danificado",
-                            "inutilizavel"
-                        ]
-                    },
-                    {
-                        "name": "localizacao",
-                        "attr_type": "string",
-                        "is_multiple": false,
-                        "valid_values": []
-                    },
-                    {
-                        "name": "situacao_atual",
-                        "attr_type": "string",
-                        "is_multiple": false,
-                        "valid_values": [
-                            "disponivel para emprestimo",
+                            "disponivel",
                             "emprestado",
-                            "reservado",
-                            "em manutencao",
-                            "indisponivel"
+                            "danificado",
+                            "perdido"
                         ]
                     }
                 ]
             },
             {
                 "name": "Usuario",
-                "stereotype": "entity",
+                "stereotype": "Entity",
                 "class_attributes": [
                     {
-                        "name": "identificacao_usuario",
+                        "name": "id",
+                        "attr_type": "integer",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "nome",
                         "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "endereco",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "telefone",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "email",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    }
+                ]
+            },
+            {
+                "name": "Bibliotecario",
+                "stereotype": "Entity",
+                "class_attributes": [
+                    {
+                        "name": "id",
+                        "attr_type": "integer",
                         "is_multiple": false,
                         "valid_values": []
                     },
@@ -111,33 +255,74 @@
             },
             {
                 "name": "Emprestimo",
-                "stereotype": "entity",
+                "stereotype": "Entity",
                 "class_attributes": [
                     {
-                        "name": "data_emprestimo",
+                        "name": "id",
+                        "attr_type": "integer",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "dataEmprestimo",
                         "attr_type": "string",
                         "is_multiple": false,
                         "valid_values": []
                     },
                     {
-                        "name": "data_prevista_devolucao",
+                        "name": "dataDevolucaoPrevista",
                         "attr_type": "string",
                         "is_multiple": false,
                         "valid_values": []
                     },
                     {
-                        "name": "data_efetiva_devolucao",
+                        "name": "dataDevolucaoReal",
                         "attr_type": "string",
                         "is_multiple": false,
                         "valid_values": []
                     },
                     {
-                        "name": "situacao_emprestimo",
+                        "name": "status",
                         "attr_type": "string",
                         "is_multiple": false,
                         "valid_values": [
                             "ativo",
-                            "finalizado"
+                            "devolvido",
+                            "atrasado",
+                            "multado"
+                        ]
+                    }
+                ]
+            },
+            {
+                "name": "Multa",
+                "stereotype": "Entity",
+                "class_attributes": [
+                    {
+                        "name": "id",
+                        "attr_type": "integer",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "valor",
+                        "attr_type": "float",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "dataAplicacao",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": []
+                    },
+                    {
+                        "name": "status",
+                        "attr_type": "string",
+                        "is_multiple": false,
+                        "valid_values": [
+                            "pendente",
+                            "paga"
                         ]
                     }
                 ]
@@ -147,7 +332,7 @@
             {
                 "src": {
                     "class_name": "Livro",
-                    "class_min": 5,
+                    "class_min": 0,
                     "class_max": null
                 },
                 "tgt": {
@@ -176,6 +361,30 @@
                 },
                 "tgt": {
                     "class_name": "Emprestimo",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Emprestimo",
+                    "class_min": 0,
+                    "class_max": 1
+                },
+                "tgt": {
+                    "class_name": "Multa",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Usuario",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Multa",
                     "class_min": 1,
                     "class_max": 1
                 }
@@ -185,7 +394,7 @@
             {
                 "src": {
                     "class_name": "Livro",
-                    "class_min": 5,
+                    "class_min": 0,
                     "class_max": null
                 },
                 "tgt": {
@@ -217,239 +426,548 @@
                     "class_min": 1,
                     "class_max": 1
                 }
+            },
+            {
+                "src": {
+                    "class_name": "Emprestimo",
+                    "class_min": 0,
+                    "class_max": 1
+                },
+                "tgt": {
+                    "class_name": "Multa",
+                    "class_min": 1,
+                    "class_max": 1
+                }
+            },
+            {
+                "src": {
+                    "class_name": "Usuario",
+                    "class_min": 0,
+                    "class_max": null
+                },
+                "tgt": {
+                    "class_name": "Multa",
+                    "class_min": 1,
+                    "class_max": 1
+                }
             }
         ],
-        "inheritances": []
+        "inheritances": [],
+        "questions": [
+            {
+                "question": "Como a regra de negócio 'A biblioteca deve ter, ao menos, 3 exemplares de todos os livros a todo momento, exceto pelos livros que a biblioteca possui menos de 3 exemplares.' (BR002) é monitorada e aplicada pelo sistema? Existe um evento específico para isso, ou é uma validação durante a adição/remoção de livros?",
+                "class_names": []
+            },
+            {
+                "question": "Quais eventos e atores são responsáveis pela criação, atualização e exclusão de Livros e Usuários no sistema, conforme descrito em FR008 e FR009?",
+                "class_names": []
+            },
+            {
+                "question": "O Bibliotecário é um tipo de Usuário com permissões adicionais ou é uma entidade completamente separada?",
+                "class_names": [
+                    "Bibliotecario",
+                    "Usuario"
+                ]
+            }
+        ]
     },
     "usecase_models": {
         "usecases": [
             {
-                "id": 1,
-                "name": "Gerenciar Livros",
+                "name": "Consultar Acervo",
                 "usecase_events": [
                     {
-                        "id": 1,
-                        "name": "Cadastrar Livro",
-                        "description": "Registra um novo livro no catálogo da biblioteca com suas informações cadastrais (título, autor, editora, edição, ISBN, categoria, ano de publicação).",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
+                        "name": "Visualizar Acervo Completo",
+                        "functional_requirements_codes": [
+                            "FR001"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Usuário solicita a visualização do acervo completo.",
+                                "next_step": "S002",
+                                "category": {
+                                    "description": "Usuário informa a intenção de visualizar o acervo.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema recupera todos os livros do catálogo.",
+                                "next_step": "S003",
+                                "category": {
+                                    "attributes": {
+                                        "Livro": [
+                                            "titulo",
+                                            "autor",
+                                            "isbn"
+                                        ]
+                                    },
+                                    "operation_type": "read"
+                                }
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema exibe a lista completa de livros ao Usuário.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "A lista de livros é apresentada ao Usuário.",
+                                    "operation_type": "output"
+                                }
+                            }
+                        ],
+                        "actor_name": [
+                            "Usuário"
+                        ]
                     },
                     {
-                        "id": 2,
-                        "name": "Atualizar Informações de Livro",
-                        "description": "Modifica as informações cadastrais de um livro existente no catálogo.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 3,
-                        "name": "Remover Livro",
-                        "description": "Remove um livro do catálogo da biblioteca.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
+                        "name": "Visualizar Livros Disponíveis para Empréstimo",
+                        "functional_requirements_codes": [
+                            "FR002"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Usuário solicita a visualização de livros disponíveis para empréstimo.",
+                                "next_step": "S002",
+                                "category": {
+                                    "description": "Usuário informa a intenção de visualizar os livros disponíveis.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Sistema recupera os livros do catálogo que possuem exemplares disponíveis para empréstimo.",
+                                "next_step": "S003",
+                                "category": {
+                                    "attributes": {
+                                        "Livro": [
+                                            "titulo",
+                                            "autor",
+                                            "isbn"
+                                        ],
+                                        "Exemplar": [
+                                            "status"
+                                        ]
+                                    },
+                                    "operation_type": "read"
+                                }
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema exibe a lista de livros disponíveis para empréstimo ao Usuário.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "A lista de livros disponíveis é apresentada ao Usuário.",
+                                    "operation_type": "output"
+                                }
+                            }
+                        ],
+                        "actor_name": [
+                            "Usuário"
+                        ]
                     }
                 ]
             },
             {
-                "id": 2,
-                "name": "Gerenciar Exemplares",
-                "usecase_events": [
-                    {
-                        "id": 4,
-                        "name": "Cadastrar Exemplar",
-                        "description": "Registra um novo exemplar físico de um livro, incluindo código de patrimônio, estado de conservação, localização e situação inicial.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 5,
-                        "name": "Atualizar Informações de Exemplar",
-                        "description": "Modifica as informações de um exemplar físico (e.g., código de patrimônio, localização, situação).",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 6,
-                        "name": "Atualizar Estado de Conservação de Exemplar",
-                        "description": "Reavalia e atualiza o estado de conservação de um exemplar (novo, bom, regular, danificado, inutilizável) sempre que necessário.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 7,
-                        "name": "Remover Exemplar",
-                        "description": "Remove um exemplar físico do acervo da biblioteca.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    }
-                ]
-            },
-            {
-                "id": 3,
-                "name": "Gerenciar Usuários",
-                "usecase_events": [
-                    {
-                        "id": 8,
-                        "name": "Cadastrar Usuário",
-                        "description": "Registra um novo usuário na base de dados da biblioteca.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 9,
-                        "name": "Atualizar Dados do Usuário",
-                        "description": "Modifica as informações cadastrais de um usuário existente.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 10,
-                        "name": "Remover Usuário",
-                        "description": "Remove um usuário da base de dados da biblioteca.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    }
-                ]
-            },
-            {
-                "id": 4,
                 "name": "Realizar Empréstimo",
                 "usecase_events": [
                     {
-                        "id": 11,
-                        "name": "Registrar Empréstimo de Exemplar",
-                        "description": "Registra um empréstimo para um usuário, associando um exemplar disponível, e registrando datas de empréstimo e previsão de devolução. O sistema verifica as regras de negócio de disponibilidade e quantidade mínima de exemplares para autorização.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
+                        "name": "Registrar Empréstimo",
+                        "functional_requirements_codes": [
+                            "FR003"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário inicia o processo de registro de empréstimo.",
+                                "next_step": "S002",
+                                "category": {
+                                    "description": "Bibliotecário acessa a funcionalidade de registro de empréstimo.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Bibliotecário informa o ID do Usuário e o ID do Livro a ser emprestado.",
+                                "next_step": "S003",
+                                "category": {
+                                    "description": "Dados do Usuário e do Livro são informados.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema valida se o Usuário já possui um livro emprestado.",
+                                "next_steps": [
+                                    "S004",
+                                    "S005"
+                                ]
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe mensagem de erro informando que o Usuário já possui um livro emprestado.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "Mensagem de erro de validação apresentada.",
+                                    "operation_type": "output"
+                                }
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema valida se há exemplares disponíveis para o Livro.",
+                                "next_steps": [
+                                    "S006",
+                                    "S007"
+                                ]
+                            },
+                            {
+                                "step_code": "S006",
+                                "description": "Sistema exibe mensagem de erro informando que não há exemplares disponíveis para o livro.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "Mensagem de erro de validação apresentada.",
+                                    "operation_type": "output"
+                                }
+                            },
+                            {
+                                "step_code": "S007",
+                                "description": "Sistema registra um novo Empréstimo associando o Usuário e um Exemplar disponível do Livro.",
+                                "next_step": "S008",
+                                "category": {
+                                    "attributes": {
+                                        "Empréstimo": [
+                                            "usuario",
+                                            "exemplar",
+                                            "dataEmprestimo",
+                                            "dataDevolucaoPrevista",
+                                            "status"
+                                        ]
+                                    },
+                                    "operation_type": "create"
+                                }
+                            },
+                            {
+                                "step_code": "S008",
+                                "description": "Sistema atualiza o status do Exemplar para \"emprestado\".",
+                                "next_step": "S009",
+                                "category": {
+                                    "attributes": {
+                                        "Exemplar": [
+                                            "status"
+                                        ]
+                                    },
+                                    "operation_type": "update"
+                                }
+                            },
+                            {
+                                "step_code": "S009",
+                                "description": "Sistema informa ao Bibliotecário que o empréstimo foi registrado com sucesso.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "Confirmação de empréstimo bem-sucedido.",
+                                    "operation_type": "output"
+                                }
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
                     }
                 ]
             },
             {
-                "id": 5,
-                "name": "Realizar Devolução",
+                "name": "Consultar Informações Administrativas",
                 "usecase_events": [
                     {
-                        "id": 12,
-                        "name": "Registrar Devolução de Exemplar",
-                        "description": "Registra a devolução de um exemplar, atualiza sua situação para disponível (se não estiver reservado ou em manutenção) e permite reavaliar seu estado de conservação.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
+                        "name": "Consultar Livro e Exemplares",
+                        "functional_requirements_codes": [
+                            "FR004"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário solicita a consulta de um livro.",
+                                "next_step": "S002",
+                                "category": {
+                                    "description": "Bibliotecário acessa a funcionalidade de consulta de livros.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Bibliotecário informa o ID ou título do Livro.",
+                                "next_step": "S003",
+                                "category": {
+                                    "description": "Dados do livro são informados para busca.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema recupera as informações do Livro e seus Exemplares.",
+                                "next_step": "S004",
+                                "category": {
+                                    "attributes": {
+                                        "Livro": [
+                                            "id",
+                                            "titulo",
+                                            "autor",
+                                            "isbn",
+                                            "anoPublicacao"
+                                        ],
+                                        "Exemplar": [
+                                            "id",
+                                            "status",
+                                            "livro"
+                                        ]
+                                    },
+                                    "operation_type": "read"
+                                }
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe os detalhes do Livro e a lista de seus Exemplares ao Bibliotecário.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "Detalhes do livro e exemplares são apresentados.",
+                                    "operation_type": "output"
+                                }
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
+                    },
+                    {
+                        "name": "Consultar Usuário",
+                        "functional_requirements_codes": [
+                            "FR005"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário solicita a consulta de um Usuário.",
+                                "next_step": "S002",
+                                "category": {
+                                    "description": "Bibliotecário acessa a funcionalidade de consulta de usuários.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Bibliotecário informa o ID ou nome do Usuário.",
+                                "next_step": "S003",
+                                "category": {
+                                    "description": "Dados do usuário são informados para busca.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema recupera as informações do Usuário.",
+                                "next_step": "S004",
+                                "category": {
+                                    "attributes": {
+                                        "Usuário": [
+                                            "id",
+                                            "nome",
+                                            "endereco",
+                                            "telefone",
+                                            "email"
+                                        ]
+                                    },
+                                    "operation_type": "read"
+                                }
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe os detalhes do Usuário ao Bibliotecário.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "Detalhes do usuário são apresentados.",
+                                    "operation_type": "output"
+                                }
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
+                    },
+                    {
+                        "name": "Consultar Histórico de Empréstimos do Usuário",
+                        "functional_requirements_codes": [
+                            "FR006"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Bibliotecário solicita a consulta do histórico de empréstimos de um Usuário.",
+                                "next_step": "S002",
+                                "category": {
+                                    "description": "Bibliotecário acessa a funcionalidade de histórico de empréstimos.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Bibliotecário informa o ID ou nome do Usuário.",
+                                "next_step": "S003",
+                                "category": {
+                                    "description": "Dados do usuário são informados para busca do histórico.",
+                                    "operation_type": "input"
+                                }
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema recupera o histórico de Empréstimos (ativos e passados) do Usuário.",
+                                "next_step": "S004",
+                                "category": {
+                                    "attributes": {
+                                        "Empréstimo": [
+                                            "id",
+                                            "dataEmprestimo",
+                                            "dataDevolucaoPrevista",
+                                            "dataDevolucaoReal",
+                                            "status",
+                                            "exemplar",
+                                            "usuario"
+                                        ],
+                                        "Usuário": [
+                                            "id"
+                                        ]
+                                    },
+                                    "operation_type": "read"
+                                }
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema exibe o histórico de Empréstimos do Usuário ao Bibliotecário.",
+                                "next_step": null,
+                                "category": {
+                                    "description": "Histórico de empréstimos do usuário é apresentado.",
+                                    "operation_type": "output"
+                                }
+                            }
+                        ],
+                        "actor_name": [
+                            "Bibliotecário"
+                        ]
                     }
                 ]
             },
             {
-                "id": 6,
-                "name": "Consultar Informações da Biblioteca",
+                "name": "Processar Multas",
                 "usecase_events": [
                     {
-                        "id": 13,
-                        "name": "Consultar Empréstimos Ativos",
-                        "description": "Permite consultar quais exemplares estão emprestados, quais usuários estão com empréstimos ativos e as datas previstas de devolução.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 14,
-                        "name": "Consultar Disponibilidade de Exemplares",
-                        "description": "Permite consultar os exemplares disponíveis para empréstimo.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 15,
-                        "name": "Consultar Histórico de Empréstimos de Exemplar",
-                        "description": "Permite consultar o histórico de empréstimos de um exemplar específico.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 16,
-                        "name": "Consultar Histórico de Empréstimos de Usuário",
-                        "description": "Permite consultar o histórico de empréstimos de um usuário específico.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 17,
-                        "name": "Consultar Estatísticas de Acervo",
-                        "description": "Permite consultar a quantidade de exemplares de cada livro, quantos estão disponíveis, emprestados ou em manutenção.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 18,
-                        "name": "Consultar Livros Bloqueados para Empréstimo",
-                        "description": "Permite consultar quais livros estão temporariamente bloqueados para empréstimo devido à quantidade insuficiente de exemplares.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
-                    },
-                    {
-                        "id": 19,
-                        "name": "Consultar Registros Históricos para Auditoria",
-                        "description": "Permite consultar registros históricos de empréstimos e devoluções para fins de auditoria e acompanhamento do uso do acervo.",
-                        "actor": {
-                            "id": 1,
-                            "name": "Funcionário da Biblioteca",
-                            "description": "Responsável por gerenciar o acervo, usuários, e operações de empréstimo e devolução."
-                        }
+                        "name": "Aplicar Multa por Atraso",
+                        "functional_requirements_codes": [
+                            "FR007"
+                        ],
+                        "event_steps": [
+                            {
+                                "step_code": "S001",
+                                "description": "Sistema verifica periodicamente os Empréstimos com data limite de devolução vencida.",
+                                "next_step": "S002",
+                                "category": {
+                                    "attributes": {
+                                        "Empréstimo": [
+                                            "dataDevolucaoPrevista",
+                                            "dataDevolucaoReal",
+                                            "status",
+                                            "multa"
+                                        ]
+                                    },
+                                    "operation_type": "read"
+                                }
+                            },
+                            {
+                                "step_code": "S002",
+                                "description": "Para cada Empréstimo vencido, o sistema verifica se uma Multa já foi aplicada.",
+                                "next_steps": [
+                                    "S003",
+                                    "S001"
+                                ]
+                            },
+                            {
+                                "step_code": "S003",
+                                "description": "Sistema calcula o valor da Multa com base nos dias de atraso.",
+                                "next_step": "S004",
+                                "category": {
+                                    "description": "Cálculo do valor da multa com base na data de devolução.",
+                                    "operation_type": "math"
+                                }
+                            },
+                            {
+                                "step_code": "S004",
+                                "description": "Sistema registra uma nova Multa para o Usuário associado ao Empréstimo.",
+                                "next_step": "S005",
+                                "category": {
+                                    "attributes": {
+                                        "Multa": [
+                                            "valor",
+                                            "dataAplicacao",
+                                            "status",
+                                            "emprestimo",
+                                            "usuario"
+                                        ]
+                                    },
+                                    "operation_type": "create"
+                                }
+                            },
+                            {
+                                "step_code": "S005",
+                                "description": "Sistema atualiza o status do Empréstimo para indicar que a multa foi aplicada e associa a multa.",
+                                "next_step": "S001",
+                                "category": {
+                                    "attributes": {
+                                        "Empréstimo": [
+                                            "multa"
+                                        ]
+                                    },
+                                    "operation_type": "update"
+                                }
+                            }
+                        ],
+                        "actor_name": [
+                            "Sistema"
+                        ]
                     }
                 ]
             }
+        ],
+        "questions": [
+            {
+                "question": "Quais são os atributos das classes Livro, Exemplar, Usuário, Empréstimo e Multa?",
+                "usecase_names": [
+                    "Consultar Acervo",
+                    "Realizar Empréstimo",
+                    "Consultar Informações Administrativas",
+                    "Processar Multas"
+                ]
+            },
+            {
+                "question": "Como a regra de negócio 'A biblioteca deve ter, ao menos, 3 exemplares de todos os livros a todo momento, exceto pelos livros que a biblioteca possui menos de 3 exemplares.' (BR002) é monitorada e aplicada pelo sistema? Existe um evento específico para isso, ou é uma validação durante a adição/remoção de livros?",
+                "usecase_names": []
+            },
+            {
+                "question": "Quais eventos e atores são responsáveis pela criação, atualização e exclusão de Livros e Usuários no sistema, conforme descrito em FR008 e FR009?",
+                "usecase_names": []
+            }
         ]
-    }
+    },
+    "actors": [
+        {
+            "name": "Usuário",
+            "description": "Qualquer pessoa interessada em consultar o acervo da biblioteca e que pode pegar livros emprestados."
+        },
+        {
+            "name": "Bibliotecário",
+            "description": "Profissional responsável pela administração da biblioteca, incluindo o gerenciamento de empréstimos e consultas detalhadas."
+        },
+        {
+            "name": "Sistema",
+            "description": "A entidade responsável por executar operações automáticas e gerenciar dados internos da biblioteca."
+        }
+    ]
 }
-

@@ -63,8 +63,27 @@ class TestPropertyValidation:
         assert violations[0].code == "UNKNOWN_LABEL"
 
     def test_property_with_wrong_type(self):
-        violations = validate_property("UseCase", "identifier", 12345)
+        # The validator checks property names, not values — any value passes for a declared key.
+        violations = validate_property("UseCase", "name", 12345)
         assert violations == []
+
+    def test_step_code_property_passes(self):
+        violations = validate_property("Step", "code", "Visualizar Acervo Completo:S001")
+        assert violations == []
+
+    def test_class_attribute_owner_property_passes(self):
+        violations = validate_property("ClassAttribute", "owner", "Livro")
+        assert violations == []
+
+    def test_relation_identifier_property_passes(self):
+        violations = validate_property("Relation", "identifier", "Livro->Emprestimo")
+        assert violations == []
+
+    def test_use_case_identifier_removed(self):
+        # v2 contract keys UseCase by name — identifier is no longer declared.
+        violations = validate_property("UseCase", "identifier", "uc1")
+        assert len(violations) == 1
+        assert violations[0].code == "INVALID_PROPERTY"
 
 
 class TestInheritanceValidation:
@@ -104,7 +123,7 @@ class TestRelationshipValidation:
         assert violations[0].code == "DIRECTION_VIOLATION"
 
     def test_wrong_target_label_returns_violation(self):
-        violations = validate_relationship("VALUED_BY", "ClassAttribute", "Class")
+        violations = validate_relationship("VALUED_BY", "ClassAttribute", "Relation")
         assert len(violations) == 1
         assert violations[0].code == "INVALID_EDGE_TYPE"
 
@@ -127,6 +146,58 @@ class TestCardinalityValidation:
         assert all(v.code == "CARDINALITY_VIOLATION" for v in violations)
         assert any("VALUED_BY" in v.detail for v in violations)
         assert any("BELONGS_TO" in v.detail for v in violations)
+
+
+class TestNewRequirementLabels:
+    def test_new_ontology_labels_pass(self):
+        assert validate_label("DomainNarrative") == []
+        assert validate_label("FunctionalRequirement") == []
+        assert validate_label("NonFunctionalRequirement") == []
+        assert validate_label("BusinessRule") == []
+
+    def test_functional_requirement_properties(self):
+        violations = validate_property("FunctionalRequirement", "code", "FR001")
+        assert violations == []
+        violations = validate_property("FunctionalRequirement", "objective", "do x")
+        assert violations == []
+        violations = validate_property("FunctionalRequirement", "actor_name", "Usuário")
+        assert violations == []
+
+    def test_business_rule_properties(self):
+        assert validate_property("BusinessRule", "code", "BR001") == []
+        assert validate_property("BusinessRule", "description", "rule") == []
+
+    def test_domain_narrative_properties(self):
+        assert validate_property("DomainNarrative", "name", "domain") == []
+        assert validate_property("DomainNarrative", "narrative", "n") == []
+
+
+class TestNewRelationships:
+    def test_depends_on(self):
+        assert validate_relationship("DEPENDS_ON", "FunctionalRequirement", "FunctionalRequirement") == []
+
+    def test_applies(self):
+        assert validate_relationship("APPLIES", "FunctionalRequirement", "BusinessRule") == []
+
+    def test_satisfies(self):
+        assert validate_relationship("SATISFIES", "Event", "FunctionalRequirement") == []
+
+    def test_next_step(self):
+        assert validate_relationship("NEXT_STEP", "Step", "Step") == []
+
+    def test_targets_class_from_action_subtypes(self):
+        for label in ("Read", "Create", "Update", "Delete", "Action", "Decision"):
+            violations = validate_relationship("TARGETS_CLASS", label, "Class")
+            assert violations == []
+
+    def test_targets_attribute_from_action_subtypes(self):
+        for label in ("Read", "Create", "Update", "Delete", "Action", "Decision"):
+            violations = validate_relationship("TARGETS_ATTRIBUTE", label, "ClassAttribute")
+            assert violations == []
+
+    def test_valued_by_enum_and_class(self):
+        assert validate_relationship("VALUED_BY", "ClassAttribute", "Enum") == []
+        assert validate_relationship("VALUED_BY", "ClassAttribute", "Class") == []
 
 
 class TestFullValidator:

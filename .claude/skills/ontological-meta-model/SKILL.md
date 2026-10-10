@@ -18,15 +18,19 @@ Below is the strict list of allowed node labels (Classes) and their respective p
 | PrimitiveType           | _(none)_                                              |
 | Enum                    | name: String                                          |
 | Class                   | name: String                                          |
-| ClassAttribute          | name: String                                          |
+| ClassAttribute          | name: String, owner: String                            |
 | ClassMask               | name: String _(inherited)_                            |
 | ClassMaskAttribute      | label: String                                         |
-| RelationClassReference  | min: int, max: int                                    |
-| Relation                | _(none)_                                              |
-| UseCase                 | identifier: String, name: String                      |
-| Actor                   | identifier: String, name: String, description: String |
-| Event                   | identifier: String, name: String                      |
-| Step                    | description: String                                   |
+| RelationClassReference  | identifier: String, min: int, max: int               |
+| Relation                | identifier: String                                    |
+| UseCase                 | name: String                                          |
+| Actor                   | name: String, description: String                     |
+| Event                   | name: String                                          |
+| Step                    | code: String, step_code: String, description: String  |
+| DomainNarrative         | name: String, narrative: String                       |
+| FunctionalRequirement   | code: String, description: String, objective: String, priority: String, actor_name: String |
+| NonFunctionalRequirement| code: String, description: String                     |
+| BusinessRule            | code: String, description: String                     |
 | Action                  | _(none)_                                              |
 | Decision                | _(none)_                                              |
 | GenerateGraphic         | _(none)_                                              |
@@ -77,6 +81,8 @@ These are the strict edge types (Relationships) allowed between specific node la
 | From (Source Node)      | Relationship Type | To (Target Node)       | Min | Max |
 | ----------------------- | ----------------- | ---------------------- | --- | --- |
 | ClassAttribute          | VALUED_BY         | Type                   | 1   | 1   |
+| ClassAttribute          | VALUED_BY         | Enum                   | 1   | 1   |
+| ClassAttribute          | VALUED_BY         | Class                  | 1   | 1   |
 | ClassAttribute          | BELONGS_TO        | Class                  | 1   | \*  |
 | ClassMask               | HAS_ATTRIBUTE     | ClassMaskAttribute     | 1   | \*  |
 | ClassMask               | MASKS             | Class                  | 1   | \*  |
@@ -85,7 +91,23 @@ These are the strict edge types (Relationships) allowed between specific node la
 | UseCase                 | HAS_EVENT         | Event                  | 1   | \*  |
 | Actor                   | TRIGGERS          | Event                  | 1   | \*  |
 | Event                   | HAS_STEP          | Step                   | 1   | \*  |
+| Event                   | SATISFIES         | FunctionalRequirement  | 1   | \*  |
+| Step                    | NEXT_STEP         | Step                   | 0   | \*  |
 | Step                    | MANIPULATES       | Action                 | 0   | \*  |
+| Read                    | TARGETS_CLASS     | Class                  | 0   | \*  |
+| Read                    | TARGETS_ATTRIBUTE | ClassAttribute         | 0   | \*  |
+| Create                  | TARGETS_CLASS     | Class                  | 0   | \*  |
+| Create                  | TARGETS_ATTRIBUTE | ClassAttribute         | 0   | \*  |
+| Update                  | TARGETS_CLASS     | Class                  | 0   | \*  |
+| Update                  | TARGETS_ATTRIBUTE | ClassAttribute         | 0   | \*  |
+| Delete                  | TARGETS_CLASS     | Class                  | 0   | \*  |
+| Delete                  | TARGETS_ATTRIBUTE | ClassAttribute         | 0   | \*  |
+| Action                  | TARGETS_CLASS     | Class                  | 0   | \*  |
+| Action                  | TARGETS_ATTRIBUTE | ClassAttribute         | 0   | \*  |
+| Decision                | TARGETS_CLASS     | Class                  | 0   | \*  |
+| Decision                | TARGETS_ATTRIBUTE | ClassAttribute         | 0   | \*  |
+| FunctionalRequirement   | DEPENDS_ON        | FunctionalRequirement  | 0   | \*  |
+| FunctionalRequirement   | APPLIES           | BusinessRule           | 0   | \*  |
 | ClassManipulationAction | TARGETS_CLASS     | Class                  | 0   | \*  |
 | ClassManipulationAction | TARGETS_ATTRIBUTE | ClassAttribute         | 0   | \*  |
 | ReadWithFilter          | USES_MASK         | ClassMask              | 0   | \*  |

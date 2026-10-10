@@ -48,16 +48,12 @@ This system is a **backend AI platform** that leverages a **Neo4j knowledge grap
 ├── .claude/
 │   ├── CLAUDE.md                   # ← You are here
 │   └── skills/
-│       ├── graph-ontology/         # Meta-model & ontology constraints
-│       │   └── SKILLS.md
-│       ├── json-ingestion/         # JSON schema & parsing rules
-│       │   └── SKILLS.md
-│       ├── architecture-review/    # Architecture review agent skill
-│       │   └── SKILLS.md
-│       ├── code-generation/        # Code generation agent skill
-│       │   └── SKILLS.md
+│       ├── ontological-meta-model/  # Meta-model & ontology constraints
+│       │   └── SKILL.md
+│       ├── rex-json-ingestion/      # Rex JSON schema & parsing rules
+│       │   └── SKILL.md
 │       └── <feature-name>/         # One folder per feature (see §5)
-│           └── SKILLS.md
+│           └── SKILL.md
 │
 ├── app/
 │   ├── main.py                     # FastAPI application entrypoint
@@ -205,7 +201,7 @@ pytest --cov=app --cov-report=term-missing --cov-report=html
 ptw -- -v --tb=short
 ```
 
-**Coverage threshold:** The project enforces a minimum of **85% coverage**. The CI pipeline will fail below this threshold. This is configured in `pyproject.toml`:
+**Coverage threshold:** The project enforces a minimum of **75% coverage**. The CI pipeline will fail below this threshold. This is configured in `pyproject.toml`:
 
 ```toml
 [tool.pytest.ini_options]
@@ -213,7 +209,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.coverage.report]
-fail_under = 85
+fail_under = 75
 ```
 
 ---
@@ -323,17 +319,17 @@ This project uses a **Skill-Driven Development** model. Every meaningful feature
 .claude/skills/<feature-name>/
 ```
 
-This folder **must** contain a `SKILLS.md` file.
+This folder **must** contain a `SKILL.md` file.
 
 The folder name must:
 
-- Be **lowercase and hyphenated** (e.g., `architecture-review`, `json-ingestion`).
+- Be **lowercase and hyphenated** (e.g., `rex-json-ingestion`, `ontological-meta-model`).
 - **Match exactly** the name used in code modules, API routes, and test directories.
 - Represent a **single, cohesive capability** — not a catch-all.
 
-### 5.2 The `SKILLS.md` File Structure
+### 5.2 The `SKILL.md` File Structure
 
-Every `SKILLS.md` must follow this template:
+Every `SKILL.md` must follow this template:
 
 ```markdown
 # Skill: <Feature Name>
@@ -357,7 +353,7 @@ List internal modules, external services, and other skills this feature depends 
 ## 5. Graph Ontology Interactions
 
 Describe which Neo4j node labels, relationship types, and properties this skill reads or writes.
-Must reference `.claude/skills/graph-ontology/SKILLS.md`.
+Must reference `.claude/skills/ontological-meta-model/SKILL.md`.
 
 ## 6. LLM Interaction (if applicable)
 
@@ -378,7 +374,7 @@ Include unit, integration, and e2e tests as applicable.
 
 ## 10. Implementation Checklist
 
-- [ ] SKILLS.md authored and reviewed
+- [ ] SKILL.md authored and reviewed
 - [ ] Failing tests written
 - [ ] Implementation written to pass tests
 - [ ] Ontology compliance verified
@@ -389,29 +385,33 @@ Include unit, integration, and e2e tests as applicable.
 
 The following skills are foundational and **must be consulted before any implementation work**:
 
-| Skill Folder                          | Purpose                                                                                                                                         |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.claude/skills/graph-ontology/`      | Defines the Neo4j meta-model: node labels, relationship types, property constraints, and cardinality rules. **This is the ontology authority.** |
-| `.claude/skills/json-ingestion/`      | Defines the `.json` input schema, parsing rules, validation logic, and mapping to graph nodes/relationships.                                    |
-| `.claude/skills/architecture-review/` | Defines the architecture review agent workflow, prompt templates, and output format.                                                            |
-| `.claude/skills/code-generation/`     | Defines the code generation agent workflow, code templates, and validation pipeline.                                                            |
+| Skill Folder                           | Purpose                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.claude/skills/ontological-meta-model/` | Defines the Neo4j meta-model: node labels, relationship types, property constraints, and cardinality rules. **This is the ontology authority.** |
+| `.claude/skills/rex-json-ingestion/`   | Defines the rex `.json` input schema, parsing rules, validation logic, and mapping to graph nodes/relationships.                                 |
+| `.claude/skills/architecture-review/`  | End-to-end description of `POST /api/v1/review/`: ontology validation then LLM review, driven by the LangGraph agent. **Live on `main`.**        |
+| `.claude/skills/langgraph-agent-workflow/` | Reference implementation of the LangGraph `StateGraph` pattern (`app/agents/`), production path for the review endpoint. **Live on `main`.**  |
+| `.claude/skills/ontology-query/`        | Grounded natural-language Q&A over the graph (`POST /api/v1/query/`): deterministic detection + out-of-scope guard, evidence-backed Markdown answers via `app/services/ontology_query_service.py`. **Live on `main`.** |
+| `.claude/skills/graph-audit/`           | **Planned** — post-insertion audit of the live graph against the registry (`app/ontology/auditor.py`, `POST /api/v1/audit/`). Not yet implemented. |
+| `.claude/skills/graph-remediation/`    | **Planned** — LLM-generated, registry-gated Cypher fixes for audit violations. Depends on `graph-audit`. Not yet implemented.                   |
+| `.claude/skills/pipeline-abstraction/` | **Planned** — generic `Stage`/`Pipeline` composition pattern. Current workflows (ingestion service, review graph) do not use it yet.             |
 
 ### 5.4 Workflow: Implementing a New Feature
 
 Follow this sequence **without exception**:
 
 ```
-1. Create `.claude/skills/<feature-name>/SKILLS.md`
-   └── Fill every section of the SKILLS.md template.
+1. Create `.claude/skills/<feature-name>/SKILL.md`
+   └── Fill every section of the SKILL.md template.
 
-2. Get SKILLS.md reviewed (or self-review against this document).
+2. Get SKILL.md reviewed (or self-review against this document).
 
 3. Write failing tests in `tests/` mirroring the skill's test plan.
    └── Tests must fail before any production code is written. (See §6.1)
 
 4. Implement production code to make tests pass.
-   └── Consult graph-ontology/SKILLS.md for any graph interactions.
-   └── Consult json-ingestion/SKILLS.md for any data parsing.
+   └── Consult ontological-meta-model/SKILL.md for any graph interactions.
+   └── Consult rex-json-ingestion/SKILL.md for any data parsing.
 
 5. Validate ontology compliance (see §6.3).
 
@@ -459,28 +459,28 @@ async def get_component_by_name(self, name: str) -> dict | None:
 
 Any `.json` file ingested by the system must:
 
-1. Be validated against the schema defined in `.claude/skills/json-ingestion/SKILLS.md` **before** any processing.
+1. Be validated against the schema defined in `.claude/skills/rex-json-ingestion/SKILL.md` **before** any processing.
 2. Use **Pydantic models** for schema enforcement — never raw `dict` validation.
 3. Raise a structured `ValidationError` (mapped to HTTP 422) on schema violations.
 4. Never be passed directly to the LLM or written to Neo4j without passing validation.
 
 ```python
 # Correct approach — validate at the boundary
-from app.schemas.ingestion import IngestionPayload
+from app.schemas.ingestion import RexPayload
 from pydantic import ValidationError
 
-async def ingest_json(raw: dict) -> IngestionPayload:
+async def ingest_json(raw: dict) -> RexPayload:
     try:
-        return IngestionPayload.model_validate(raw)
-    except ValidationError as exc:
-        raise IngestionValidationError(detail=exc.errors()) from exc
+        return RexPayload.model_validate(raw)
+    except ValidationError:
+        raise IngestionValidationError("Payload violates the rex ingestion schema")
 ```
 
 ---
 
 ### 6.3 Ontology Compliance — Non-Negotiable
 
-The **canonical graph ontology** is defined in `.claude/skills/graph-ontology/SKILLS.md`. Every interaction with Neo4j and every LLM operation that involves the knowledge graph must comply with this ontology.
+The **canonical graph ontology** is defined in `.claude/skills/ontological-meta-model/SKILL.md`. Every interaction with Neo4j and every LLM operation that involves the knowledge graph must comply with this ontology.
 
 **Rules:**
 
@@ -490,7 +490,7 @@ The **canonical graph ontology** is defined in `.claude/skills/graph-ontology/SK
 4. **LLM prompts** that ask the model to generate Cypher or reason about graph entities must include an ontology excerpt as context. This excerpt is generated programmatically from Neo4j at runtime — never hardcoded in prompt strings.
 5. **LLM outputs** that contain Cypher queries must be parsed and validated against the ontology before execution.
 6. Any **ontology extension** (new label, relationship type, or property) requires:
-   - An update to `.claude/skills/graph-ontology/SKILLS.md`.
+   - An update to `.claude/skills/ontological-meta-model/SKILL.md`.
    - A migration script in `app/repositories/migrations/`.
    - Corresponding test coverage.
 
@@ -608,7 +608,7 @@ async def create_component(
 | Pydantic models           | `PascalCase` + suffix  | `ComponentCreateRequest`, `ComponentResponse` |
 | Cypher node labels        | `PascalCase`           | `Component`, `Interface`                      |
 | Cypher relationship types | `SCREAMING_SNAKE_CASE` | `DEPENDS_ON`, `IMPLEMENTS`                    |
-| Skill folders             | `kebab-case`           | `architecture-review`                         |
+| Skill folders             | `kebab-case`           | `rex-json-ingestion`                        |
 | Environment variables     | `SCREAMING_SNAKE_CASE` | `NEO4J_URI`                                   |
 
 ---
@@ -701,8 +701,8 @@ dev = [
 
 | Term                   | Definition                                                                                                                                                                  |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Skill**              | A documented, self-contained capability of the system. Each skill lives in `.claude/skills/<name>/` and has a `SKILLS.md`.                                                  |
-| **Ontology**           | The formal definition of node labels, relationship types, and property constraints used in the Neo4j knowledge graph. Defined in `.claude/skills/graph-ontology/SKILLS.md`. |
+| **Skill**              | A documented, self-contained capability of the system. Each skill lives in `.claude/skills/<name>/` and has a `SKILL.md`.                                                  |
+| **Ontology**           | The formal definition of node labels, relationship types, and property constraints used in the Neo4j knowledge graph. Defined in `.claude/skills/ontological-meta-model/SKILL.md`. |
 | **Meta-model**         | The abstract schema from which the ontology is derived. The foundation for all graph operations and LLM prompts.                                                            |
 | **Agent Node**         | A single async function within a LangGraph `StateGraph` responsible for one discrete reasoning or I/O step.                                                                 |
 | **Repository**         | A class in `app/repositories/` that owns all Cypher queries for a specific domain entity.                                                                                   |

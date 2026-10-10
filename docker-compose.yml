@@ -19,3 +19,14 @@ services:
 
 volumes:
   neo4j_data:
+
+networks:
+  default:
+    # Pinned to avoid 172.19.0.0/16, which is the campus wired supernet
+    # (172.19.105.0/24 + DNS servers at 172.19.0.10/11). Docker's automatic
+    # pool had claimed 172.19.0.0/16 for kgmemont_default, which blackholed
+    # traffic to those campus hosts.
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+          gateway: 172.28.0.1

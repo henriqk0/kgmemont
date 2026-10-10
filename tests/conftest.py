@@ -13,12 +13,37 @@ os.environ.setdefault("NEO4J_PASSWORD", "test")
 
 @pytest.fixture
 def sample_rex_payload() -> dict:
+    """A minimal, schema-valid rex payload (v2 contract)."""
     return {
+        "narrative_models": {
+            "domain_narrative": {
+                "narrative": "A simple registration domain for testing purposes."
+            },
+            "questions": [],
+        },
+        "requirement_models": {
+            "functional_requirements": [
+                {
+                    "code": "FR001",
+                    "description": "The system must let users register.",
+                    "actor_name": "End User",
+                    "objective": "Enable account creation.",
+                    "depends_on_requirements_codes": [],
+                    "apply_business_rules_codes": ["BR001"],
+                    "priority": "must",
+                }
+            ],
+            "non_functional_requirements": [],
+            "business_rules": [
+                {"code": "BR001", "description": "Email must be unique."}
+            ],
+            "questions": [],
+        },
         "class_models": {
             "classes": [
                 {
                     "name": "User",
-                    "stereotype": "entity",
+                    "stereotype": "Entity",
                     "class_attributes": [
                         {"name": "name", "attr_type": "String", "is_multiple": False},
                         {"name": "email", "attr_type": "String", "is_multiple": False},
@@ -28,7 +53,7 @@ def sample_rex_payload() -> dict:
                     "name": "Account",
                     "stereotype": "entity",
                     "class_attributes": [
-                        {"name": "balance", "attr_type": "Double", "is_multiple": False},
+                        {"name": "balance", "attr_type": "float", "is_multiple": False},
                     ],
                 },
             ],
@@ -40,21 +65,41 @@ def sample_rex_payload() -> dict:
             ],
             "relations": [],
             "inheritances": [],
+            "questions": [],
         },
         "usecase_models": {
             "usecases": [
                 {
-                    "id": 1,
                     "name": "Create Account",
                     "usecase_events": [
                         {
-                            "id": 101,
                             "name": "User submits registration",
-                            "description": "User fills out registration form",
-                            "actor": {"id": 1, "name": "End User", "description": "System user"},
+                            "functional_requirements_codes": ["FR001"],
+                            "event_steps": [
+                                {
+                                    "step_code": "S001",
+                                    "description": "User fills the registration form.",
+                                    "next_step": "S002",
+                                    "category": {
+                                        "operation_type": "input",
+                                        "description": "registration form",
+                                    },
+                                },
+                                {
+                                    "step_code": "S002",
+                                    "description": "System creates the account.",
+                                    "category": {
+                                        "operation_type": "create",
+                                        "attributes": {"User": ["name", "email"]},
+                                    },
+                                },
+                            ],
+                            "actor_name": ["End User"],
                         },
                     ],
                 },
             ],
+            "questions": [],
         },
+        "actors": [{"name": "End User", "description": "System user."}],
     }

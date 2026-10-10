@@ -6,19 +6,25 @@ from app.core.database import get_driver
 
 
 async def run_migrations() -> None:
-    """Create all ontology constraints in Neo4j."""
+    """Create all ontology constraints and seed nodes in Neo4j."""
     driver = get_driver()
     constraints = [
         "CREATE CONSTRAINT IF NOT EXISTS FOR (c:Class) REQUIRE c.name IS UNIQUE",
         "CREATE CONSTRAINT IF NOT EXISTS FOR (e:Enum) REQUIRE e.name IS UNIQUE",
-        "CREATE CONSTRAINT IF NOT EXISTS FOR (a:ClassAttribute) REQUIRE a.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (a:ClassAttribute) "
+        "REQUIRE (a.owner, a.name) IS NODE KEY",
         "CREATE CONSTRAINT IF NOT EXISTS FOR (m:ClassMask) REQUIRE m.name IS UNIQUE",
-        "CREATE CONSTRAINT IF NOT EXISTS FOR (uc:UseCase) REQUIRE uc.identifier IS UNIQUE",
-        "CREATE CONSTRAINT IF NOT EXISTS FOR (ac:Actor) REQUIRE ac.identifier IS UNIQUE",
-        "CREATE CONSTRAINT IF NOT EXISTS FOR (ev:Event) REQUIRE ev.identifier IS UNIQUE",
-        "CREATE CONSTRAINT IF NOT EXISTS FOR (s:Step) REQUIRE s.description IS NOT NULL",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (uc:UseCase) REQUIRE uc.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (ac:Actor) REQUIRE ac.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (ev:Event) REQUIRE ev.name IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (s:Step) REQUIRE s.code IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (fr:FunctionalRequirement) REQUIRE fr.code IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (br:BusinessRule) REQUIRE br.code IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (r:Relation) REQUIRE r.identifier IS UNIQUE",
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (n:DomainNarrative) REQUIRE n.name IS UNIQUE",
     ]
     seeds = [
+        "MERGE (:Type {name: 'Type'})",
         "MERGE (:PrimitiveType {name: 'String'})",
         "MERGE (:PrimitiveType {name: 'Integer'})",
         "MERGE (:PrimitiveType {name: 'Boolean'})",
