@@ -170,6 +170,22 @@ def _build_relationship_map() -> dict[tuple[str, str, str], RelationshipDef]:
 RELATIONSHIP_MAP = _build_relationship_map()
 
 
+def lineage(label: str) -> list[str]:
+    """Return ``label`` followed by its ancestors, nearest first."""
+    chain = [label]
+    while chain[-1] in INHERITANCE_MAP:
+        chain.append(INHERITANCE_MAP[chain[-1]])
+    return chain
+
+
 def _get_mandatory_edges(label: str) -> list[RelationshipDef]:
-    """Get relationships where this label as source has min_cardinality >= 1."""
-    return [r for r in RELATIONSHIP_DEFS if r.source == label and r.min_cardinality >= 1]
+    """Get relationships where this label as source has min_cardinality >= 1.
+
+    ``INHERITS`` edges are excluded: the hierarchy is intrinsic to the ontology
+    (see ``INHERITANCE_MAP``), so callers are not expected to supply them.
+    """
+    return [
+        r
+        for r in RELATIONSHIP_DEFS
+        if r.source == label and r.min_cardinality >= 1 and r.type != "INHERITS"
+    ]

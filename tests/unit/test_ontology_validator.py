@@ -7,6 +7,7 @@ INVALID_EDGE_TYPE, CARDINALITY_VIOLATION, DIRECTION_VIOLATION.
 
 from __future__ import annotations
 
+from app.ontology.registry import lineage
 from app.ontology.validator import (
     OntologyValidator,
     validate_cardinality,
@@ -147,6 +148,43 @@ class TestCardinalityValidation:
         assert any("VALUED_BY" in v.detail for v in violations)
         assert any("BELONGS_TO" in v.detail for v in violations)
 
+    def test_alternative_targets_report_one_violation_per_type(self):
+        # VALUED_BY / BELONGS_TO each have several allowed targets; they are
+        # alternatives, so a missing type must be reported once, not once per target.
+        violations = validate_cardinality("ClassAttribute", [])
+        assert sorted(v.source for v in violations) == [
+            "ClassAttribute.BELONGS_TO",
+            "ClassAttribute.VALUED_BY",
+        ]
+
+    def test_violation_detail_lists_allowed_targets(self):
+        violations = validate_cardinality("ClassAttribute", [])
+        valued_by = next(v for v in violations if v.source == "ClassAttribute.VALUED_BY")
+        for target in ("Type", "Enum", "Class"):
+            assert target in valued_by.detail
+
+    def test_any_allowed_target_satisfies_the_requirement(self):
+        node_edges = [
+            {"type": "BELONGS_TO", "target": "Enum"},
+            {"type": "VALUED_BY", "target": "Enum"},
+        ]
+        assert validate_cardinality("ClassAttribute", node_edges) == []
+
+    def test_inherits_is_not_a_mandatory_payload_edge(self):
+        # The hierarchy is intrinsic to the ontology: callers do not supply it.
+        for label in ("Enum", "PrimitiveType", "Read", "ReadWithFilter"):
+            assert validate_cardinality(label, []) == []
+
+    def test_other_mandatory_edges_are_still_required(self):
+        violations = validate_cardinality("Event", [])
+        assert sorted(v.source for v in violations) == ["Event.HAS_STEP", "Event.SATISFIES"]
+
+        violations = validate_cardinality("ClassMask", [])
+        assert sorted(v.source for v in violations) == [
+            "ClassMask.HAS_ATTRIBUTE",
+            "ClassMask.MASKS",
+        ]
+
 
 class TestNewRequirementLabels:
     def test_new_ontology_labels_pass(self):
@@ -200,7 +238,71 @@ class TestNewRelationships:
         assert validate_relationship("VALUED_BY", "ClassAttribute", "Class") == []
 
 
+class TestLineage:
+    def test_label_without_parent_is_its_own_lineage(self):
+        assert lineage("Class") == ["Class"]
+
+    def test_unknown_label_is_its_own_lineage(self):
+        assert lineage("Nope") == ["Nope"]
+
+    def test_lineage_walks_up_to_the_root_nearest_first(self):
+        assert lineage("ReadWithTextualFilter") == [
+            "ReadWithTextualFilter",
+            "ReadWithFilter",
+            "Read",
+            "ClassManipulationAction",
+            "Action",
+            "Step",
+        ]
+
+
+class TestSubtypeRelationships:
+    """A relationship declared for a parent label also holds for its subtypes."""
+
+    def test_targets_class_from_read_subtypes(self):
+        for label in ("ReadWithFilter", "ReadWithTextualFilter", "GenerateGraphic"):
+            assert validate_relationship("TARGETS_CLASS", label, "Class") == []
+            assert validate_relationship("TARGETS_ATTRIBUTE", label, "ClassAttribute") == []
+
+    def test_event_has_step_accepts_any_step_subtype(self):
+        for label in ("Step", "Action", "Decision", "Read", "ReadWithFilter"):
+            assert validate_relationship("HAS_STEP", "Event", label) == []
+
+    def test_next_step_between_step_subtypes(self):
+        assert validate_relationship("NEXT_STEP", "Action", "Decision") == []
+
+    def test_target_side_subtyping(self):
+        assert validate_relationship("VALUED_BY", "ClassAttribute", "PrimitiveType") == []
+
+    def test_subtyping_does_not_legitimise_unrelated_pairs(self):
+        violations = validate_relationship("TARGETS_CLASS", "Actor", "Class")
+        assert [v.code for v in violations] == ["INVALID_EDGE_TYPE"]
+
+    def test_reversed_subtype_edge_is_a_direction_violation(self):
+        violations = validate_relationship("TARGETS_CLASS", "Class", "ReadWithFilter")
+        assert [v.code for v in violations] == ["DIRECTION_VIOLATION"]
+
+    def test_inherits_edges_stay_exact(self):
+        # ReadWithFilter's declared parent is Read, not its grandparent.
+        assert validate_relationship("INHERITS", "ReadWithFilter", "Read") == []
+        violations = validate_relationship(
+            "INHERITS", "ReadWithFilter", "ClassManipulationAction"
+        )
+        assert [v.code for v in violations] == ["INVALID_EDGE_TYPE"]
+
+
 class TestFullValidator:
+    def test_intrinsic_inheritance_is_not_required_in_the_payload(self):
+        validator = OntologyValidator()
+        violations = validator.validate_all(
+            nodes=[
+                {"label": "Enum", "properties": {"name": "Status"}},
+                {"label": "Read", "properties": {}},
+            ],
+            relationships=[],
+        )
+        assert violations == []
+
     def test_valid_full_graph_passess(self):
         validator = OntologyValidator()
         violations = validator.validate_all(

@@ -115,6 +115,12 @@ These are the strict edge types (Relationships) allowed between specific node la
 | GraphicClassTarget      | TARGETS_CLASS     | Class                  | 1   | 1   |
 
 > **Enforcement Rule:** Only the relationship types listed in this table are permitted between their specified source and target node labels. Relationship directionality is fixed and must not be reversed. Cardinality lower bounds of `1` are mandatory — the LangGraph agent must verify that at least one such edge exists after any creation operation involving the source node.
+>
+> **Validator semantics** (`app/ontology/validator.py`):
+>
+> - **Subtype resolution:** a relationship declared for a parent label also holds for its subtypes, on both the source and the target side (e.g. `Event -[:HAS_STEP]-> ReadWithFilter` is valid because `ReadWithFilter` → `Read` → … → `Step`). `INHERITS` is the exception and is matched exactly against the declared parent.
+> - **Alternatives:** several rows of the same relationship type with different targets (e.g. `VALUED_BY` to `Type`, `Enum` or `Class`) are alternatives. A missing mandatory type is reported once as `CARDINALITY_VIOLATION`, listing the allowed targets.
+> - **Intrinsic inheritance:** `INHERITS` edges are part of the meta-model itself and are not required in submitted payloads, so they are excluded from the cardinality check.
 
 ---
 

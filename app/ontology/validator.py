@@ -14,6 +14,7 @@ from app.ontology.registry import (
     NODE_LABELS,
     RELATIONSHIP_MAP,
     _get_mandatory_edges,
+    lineage,
 )
 
 
@@ -106,6 +107,22 @@ def validate_inheritance(child: str, parent: str) -> list[Violation]:
     return violations
 
 
+def _is_defined(rel_type: str, source_label: str, target_label: str) -> bool:
+    """True when the registry declares the edge for these labels or their ancestors.
+
+    A relationship declared for a parent label also holds for its subtypes
+    (a ``ReadWithFilter`` is a ``Read`` is a ``Step``). ``INHERITS`` is the
+    exception: it is matched exactly, so only the declared parent is accepted.
+    """
+    if rel_type == "INHERITS":
+        return (rel_type, source_label, target_label) in RELATIONSHIP_MAP
+    return any(
+        (rel_type, source, target) in RELATIONSHIP_MAP
+        for source in lineage(source_label)
+        for target in lineage(target_label)
+    )
+
+
 def validate_relationship(
     rel_type: str,
     source_label: str,
@@ -113,15 +130,14 @@ def validate_relationship(
 ) -> list[Violation]:
     """Check relationship type, source, and target against ontology.
 
+    Subtypes inherit the relationships declared for their ancestors.
     Returns DIRECTION_VIOLATION if the relationship exists but with
     reversed source/target.
     """
     violations: list[Violation] = []
-    key = (rel_type, source_label, target_label)
-    if key in RELATIONSHIP_MAP:
+    if _is_defined(rel_type, source_label, target_label):
         return violations
-    reversed_key = (rel_type, target_label, source_label)
-    if reversed_key in RELATIONSHIP_MAP:
+    if _is_defined(rel_type, target_label, source_label):
         violations.append(
             Violation(
                 code="DIRECTION_VIOLATION",
@@ -143,18 +159,25 @@ def validate_relationship(
 
 
 def validate_cardinality(label: str, node_edges: list[dict]) -> list[Violation]:
-    """Check mandatory edges (min_cardinality >= 1) exist."""
+    """Check mandatory edges (min_cardinality >= 1) exist.
+
+    Several registry entries of the same type (e.g. ``VALUED_BY`` to ``Type``,
+    ``Enum`` or ``Class``) are alternatives, so each missing type is reported
+    once, listing the allowed targets.
+    """
     violations: list[Violation] = []
-    mandatory = _get_mandatory_edges(label)
+    targets_by_type: dict[str, list[str]] = {}
+    for req in _get_mandatory_edges(label):
+        targets_by_type.setdefault(req.type, []).append(req.target)
     edge_types_found = {e["type"] for e in node_edges}
-    for req in mandatory:
-        if req.type not in edge_types_found:
+    for rel_type, targets in targets_by_type.items():
+        if rel_type not in edge_types_found:
             violations.append(
                 Violation(
                     code="CARDINALITY_VIOLATION",
-                    detail=f"Node '{label}' requires at least one '{req.type}' "
-                    f"relationship to '{req.target}'.",
-                    source=f"{label}.{req.type}",
+                    detail=f"Node '{label}' requires at least one '{rel_type}' "
+                    f"relationship to {' or '.join(targets)}.",
+                    source=f"{label}.{rel_type}",
                 )
             )
     return violations
