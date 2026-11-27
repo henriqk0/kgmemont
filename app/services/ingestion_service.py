@@ -80,9 +80,16 @@ class IngestionService:
         self.repo = repo or IngestionRepository()
         self.validator = OntologyValidator()
 
-    async def ingest(self, payload: RexPayload, mode: str = "async") -> dict[str, object]:
-        """Run the full ordered ingestion pipeline. Returns the ingestion report."""
-        job_id = str(uuid4())
+    async def ingest(
+        self, payload: RexPayload, job_id: str | None = None
+    ) -> dict[str, object]:
+        """Run the full ordered ingestion pipeline. Returns the ingestion report.
+
+        ``job_id`` is supplied by the route so the report matches the job
+        persisted before the request was acked. Standalone callers (tests,
+        scripts) get a fresh UUID.
+        """
+        job_id = job_id or str(uuid4())
         nodes_created: dict[str, int] = _new_counter(_NODE_COUNTER_KEYS)
         rels_created: dict[str, int] = _new_counter(_REL_COUNTER_KEYS)
         report: dict[str, object] = {

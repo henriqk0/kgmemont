@@ -26,6 +26,10 @@ QUERYABLE_LABELS: list[tuple[str, str]] = [
     ("DomainNarrative", "name"),
 ]
 
+#: Labels the platform writes for its own bookkeeping. They are not ontology
+#: entities, so they must not leak into the LLM's schema context.
+NON_ONTOLOGY_LABELS: frozenset[str] = frozenset({"IngestJob"})
+
 
 class QueryRepository(BaseRepository):
     """Evidence gathering: instance resolution, entity context, schema summary."""
@@ -122,7 +126,13 @@ class QueryRepository(BaseRepository):
             "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS c ORDER BY label"
         )
         return {
-            "labels": [r["label"] for r in label_records],
+            "labels": [
+                r["label"] for r in label_records if r["label"] not in NON_ONTOLOGY_LABELS
+            ],
             "rel_types": [r["relationshipType"] for r in rel_records],
-            "label_counts": {r["label"]: r["c"] for r in count_records},
+            "label_counts": {
+                r["label"]: r["c"]
+                for r in count_records
+                if r["label"] not in NON_ONTOLOGY_LABELS
+            },
         }

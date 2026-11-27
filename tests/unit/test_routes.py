@@ -14,7 +14,10 @@ os.environ.setdefault("NEO4J_PASSWORD", "test")
 
 from app.core.exceptions import RepositoryError
 from app.main import app
+from app.repositories.job_repo import IngestionJobRepository
+from app.schemas.job import JobStatusResponse
 from app.services.ingestion_service import IngestionService
+from app.services.job_service import IngestionJobService
 
 
 @pytest.fixture(autouse=True)
@@ -49,12 +52,62 @@ class TestIngestRex:
         data = response.json()
         assert data["status"] == "completed"
 
-    def test_async_mode_returns_job(self, sample_rex_payload):
-        response = client.post("/api/v1/ingest/rex", json=sample_rex_payload)
+    def test_sync_mode_uses_one_job_id_for_store_and_report(
+        self, sample_rex_payload: dict[str, object]
+    ) -> None:
+        async def _echo(payload: object, job_id: str | None = None) -> dict[str, object]:
+            return {
+                "job_id": job_id,
+                "status": "completed",
+                "nodes_created": {},
+                "relationships_created": {},
+                "violations": [],
+                "warnings": [],
+            }
+
+        ingest = AsyncMock(side_effect=_echo)
+        create = AsyncMock()
+        with (
+            patch.object(IngestionJobService, "create", new=create),
+            patch.object(IngestionService, "ingest", new=ingest),
+        ):
+            response = client.post("/api/v1/ingest/rex?mode=sync", json=sample_rex_payload)
+
+        assert response.status_code == 200
+        job_id = response.json()["job_id"]
+        assert create.await_args.args == (job_id, "sync")
+        assert ingest.await_args.kwargs["job_id"] == job_id
+
+    def test_async_mode_persists_and_queues_the_same_job_id(
+        self, sample_rex_payload: dict[str, object]
+    ) -> None:
+        create = AsyncMock()
+        run = AsyncMock()
+        with (
+            patch.object(IngestionJobService, "create", new=create),
+            patch.object(IngestionJobService, "run", new=run),
+        ):
+            response = client.post("/api/v1/ingest/rex", json=sample_rex_payload)
+
         assert response.status_code == 202
         data = response.json()
         assert data["status"] == "queued"
-        assert data["job_id"]
+        job_id = data["job_id"]
+        assert create.await_args.args == (job_id, "async")
+        # TestClient drains background tasks before returning the response.
+        assert run.await_args.args[0] == job_id
+
+    def test_job_persistence_failure_blocks_the_ack(
+        self, sample_rex_payload: dict[str, object]
+    ) -> None:
+        with patch.object(
+            IngestionJobService,
+            "create",
+            new=AsyncMock(side_effect=RepositoryError("neo4j unavailable")),
+        ):
+            response = client.post("/api/v1/ingest/rex", json=sample_rex_payload)
+
+        assert response.status_code == 503
 
     def test_invalid_payload_rejected(self):
         response = client.post("/api/v1/ingest/rex", json={"invalid": True})
@@ -81,6 +134,33 @@ class TestIngestRex:
         with patch.object(IngestionService, "ingest", new=AsyncMock(return_value=fake_report)):
             response = client.post("/api/v1/ingest/rex?mode=sync", json=sample_rex_payload)
         assert response.status_code == 422
+
+
+class TestIngestJobStatus:
+    def test_returns_the_persisted_job(self) -> None:
+        stored = JobStatusResponse(
+            job_id="job-1",
+            status="completed",
+            mode="async",
+            created_at="2026-10-28T10:00:00+00:00",
+            updated_at="2026-10-28T10:00:02+00:00",
+            report={"job_id": "job-1", "status": "completed"},
+        )
+        with patch.object(IngestionJobService, "get", new=AsyncMock(return_value=stored)):
+            response = client.get("/api/v1/ingest/jobs/job-1")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["job_id"] == "job-1"
+        assert data["status"] == "completed"
+        assert data["report"]["status"] == "completed"
+
+    def test_unknown_job_maps_404(self) -> None:
+        with patch.object(IngestionJobService, "get", new=AsyncMock(return_value=None)):
+            response = client.get("/api/v1/ingest/jobs/missing")
+
+        assert response.status_code == 404
+        assert "not found" in response.json()["detail"]
 
 
 class TestReviewRoute:

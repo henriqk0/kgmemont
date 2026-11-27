@@ -100,3 +100,55 @@ def test_get_schema_summary_queries_db_metadata() -> None:
     assert any("db.relationshipTypes()" in q for q in queries)
     assert any("RETURN labels(n)[0]" in q for q in queries)
     assert set(result) == {"labels", "rel_types", "label_counts"}
+
+
+class RowsResult:
+    """Async-iterable result over prepared rows."""
+
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        self._rows = rows
+        self._index = 0
+
+    def __aiter__(self) -> RowsResult:
+        return self
+
+    async def __anext__(self) -> dict[str, Any]:
+        if self._index >= len(self._rows):
+            raise StopAsyncIteration
+        row = self._rows[self._index]
+        self._index += 1
+        return row
+
+
+class RowsSession:
+    """Serves canned metadata rows so the schema summary can be asserted."""
+
+    async def __aenter__(self) -> RowsSession:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> bool:
+        return False
+
+    async def run(self, query: str, parameters: dict[str, Any] | None = None) -> RowsResult:
+        if "db.labels()" in query:
+            return RowsResult([{"label": "Class"}, {"label": "IngestJob"}])
+        if "db.relationshipTypes()" in query:
+            return RowsResult([{"relationshipType": "HAS_EVENT"}])
+        return RowsResult(
+            [{"label": "Class", "c": 3}, {"label": "IngestJob", "c": 1}]
+        )
+
+
+def test_schema_summary_hides_platform_bookkeeping_labels() -> None:
+    class RowsDriver:
+        def session(self) -> RowsSession:
+            return RowsSession()
+
+    repo = QueryRepository(RowsDriver())  # type: ignore[arg-type]
+
+    result = asyncio.run(repo.get_schema_summary())
+
+    # :IngestJob is operational metadata, never ontology evidence for the LLM.
+    assert result["labels"] == ["Class"]
+    assert result["label_counts"] == {"Class": 3}
+    assert result["rel_types"] == ["HAS_EVENT"]

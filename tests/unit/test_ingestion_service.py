@@ -61,6 +61,27 @@ def payload() -> RexPayload:
 
 class TestPipeline:
     @pytest.mark.asyncio
+    async def test_report_echoes_the_caller_job_id(
+        self, repo: FakeRepo, payload: RexPayload
+    ) -> None:
+        service = IngestionService(repo=repo)  # type: ignore[arg-type]
+
+        report = await service.ingest(payload, job_id="job-42")
+
+        assert report["job_id"] == "job-42"
+
+    @pytest.mark.asyncio
+    async def test_report_generates_a_job_id_when_called_standalone(
+        self, repo: FakeRepo, payload: RexPayload
+    ) -> None:
+        service = IngestionService(repo=repo)  # type: ignore[arg-type]
+
+        report = await service.ingest(payload)
+
+        assert isinstance(report["job_id"], str)
+        assert report["job_id"]
+
+    @pytest.mark.asyncio
     async def test_completes_on_canonical_example(
         self, repo: FakeRepo, payload: RexPayload
     ) -> None:

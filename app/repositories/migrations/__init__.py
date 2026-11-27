@@ -22,6 +22,8 @@ async def run_migrations() -> None:
         "CREATE CONSTRAINT IF NOT EXISTS FOR (br:BusinessRule) REQUIRE br.code IS UNIQUE",
         "CREATE CONSTRAINT IF NOT EXISTS FOR (r:Relation) REQUIRE r.identifier IS UNIQUE",
         "CREATE CONSTRAINT IF NOT EXISTS FOR (n:DomainNarrative) REQUIRE n.name IS UNIQUE",
+        # Operational metadata (not ontology): one node per ingestion job.
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (j:IngestJob) REQUIRE j.job_id IS UNIQUE",
     ]
     seeds = [
         "MERGE (:Type {name: 'Type'})",

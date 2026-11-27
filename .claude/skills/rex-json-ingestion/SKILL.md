@@ -299,6 +299,28 @@ Content-Type: application/json
 | Async (default)  | `202 Accepted` + `{ "job_id": "<uuid>", "status": "queued" }`   |
 | Sync mode (dev)  | `?mode=sync` returns `200 OK` + full ingestion report; `422` on validation failure; `503` on repository failure |
 
+Every request first persists a `(:IngestJob {job_id})` node with `status = "queued"`
+(`app/repositories/job_repo.py`); if that write fails the endpoint answers `503` instead of
+acking a job it could not record. Both modes then run the *same* job id through
+`IngestionJobService.run` (`app/services/job_service.py`), which moves the node to
+`running` and finally `completed` / `failed` (with `error` and the JSON-encoded report).
+The `job_id` returned in the `202` body, the report's `job_id` and the stored node are
+therefore always the same value.
+
+```
+GET /api/v1/ingest/jobs/{job_id}
+```
+
+| Concern          | Detail                                                          |
+| ---------------- | --------------------------------------------------------------- |
+| Response         | `200 OK` + `{ job_id, status, mode, created_at, updated_at, started_at, finished_at, error, report }` |
+| Unknown job      | `404 Not Found`                                                 |
+| Repository error | `503` (global handler)                                          |
+
+Timestamps are ISO-8601 UTC strings. The `:IngestJob` label is operational metadata — it is
+deliberately **not** registered in `app/ontology/registry.py` and is filtered out of the
+schema summary the query endpoint feeds the LLM.
+
 ### 4.2 Pydantic Models
 
 Implemented in `app/schemas/ingestion.py` — one model per section of the blueprint with
